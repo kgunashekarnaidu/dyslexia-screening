@@ -144,7 +144,7 @@
       var verdict = main >= 0.5
         ? 'The ' + which + ' is above 50%. This child may benefit from a professional assessment.'
         : 'The ' + which + ' is below 50%. This screening raises no flag, but it does not rule out dyslexia.';
-      var code = $('childcode').value.trim(), age = $('childage').value.trim();
+      var code = $('childcode').value.trim(), ageN = parseInt($('childage').value, 10), age = isFinite(ageN) ? String(ageN) : '';
       var d = new Date(), ds = d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
       var head = '<div class="card report"><h2>Screening report</h2><div class="meta"><span>Child code: <b>' + (code ? esc(code) : 'not given') + '</b></span><span>Age: <b>' + (age ? esc(age) + ' years' : 'not given') + '</b></span><span>Date: <b>' + ds + '</b></span><span>Model set: <b>' + esc(cfg.model_version) + '</b></span></div>' +
         '<div class="verdict">' + verdict + '</div>' +
