@@ -81,7 +81,9 @@
     await loadConfig();
     var text = await f.text(), p = Core.parseCsv(text, cfg.lstm.columns);
     if (p.error) { $('csverr').textContent = p.error + ' This file will be ignored.'; }
-    else {
+    else if (cfg.lstm.eng_scaler_mean && Core.engineeredFeatures(p.rows, cfg.lstm).error) {
+      $('csverr').textContent = Core.engineeredFeatures(p.rows, cfg.lstm).error + ' This file will be ignored.';
+    } else {
       seqRows = p.rows;
       $('csvinfo').textContent = p.rows.length + ' fixations read' + (p.rows.length > cfg.lstm.max_len ? '; only the first ' + cfg.lstm.max_len + ' are used.' : '.');
     }
@@ -127,7 +129,13 @@
       if (seqRows) {
         var s2 = await session('lstm', cfg.lstm.file);
         var q = Core.prepareSequence(seqRows, cfg.lstm);
-        var o2 = await s2.run({ [s2.inputNames[0]]: new ort.Tensor('float32', q.tensor, [1, cfg.lstm.max_len, cfg.lstm.columns.length]) });
+        var feeds = { seq_input: new ort.Tensor('float32', q.tensor, [1, cfg.lstm.max_len, cfg.lstm.columns.length]) };
+        if (cfg.lstm.eng_scaler_mean) {
+          var ef = Core.engineeredFeatures(seqRows, cfg.lstm);
+          if (ef.error) throw new Error(ef.error);
+          feeds.eng_input = new ort.Tensor('float32', ef.tensor, [1, 6]);
+        }
+        var o2 = await s2.run(feeds);
         pr = o2[s2.outputNames[0]].data[0];
         rdHtml = '<div class="card"><h3>Eye tracking (LSTM)</h3><div class="bar"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></div>' +
           '<div class="row"><span class="score">' + (pr * 100).toFixed(1) + '%</span>' + tag(pr) + '</div><p class="small muted">Reading score from ' + seqRows.length + ' fixations. It is the chance that the recording looks like those of the dyslexic group in ETDD70.</p></div>';

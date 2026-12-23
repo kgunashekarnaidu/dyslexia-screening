@@ -89,9 +89,36 @@
     return { tensor: out, used: n, truncated: rows.length > L };
   }
 
+  // Six summary numbers computed from the whole fixation recording, then scaled. The definitions were
+  // recovered from the ETDD70 files and reproduce the saved scaler's mean and spread to six digits.
+  // rows: [duration_ms, fix_x, fix_y, ...] in time order. Returns {raw, tensor} or {error}.
+  function engineeredFeatures(rows, cfg) {
+    const N = rows.length;
+    if (N < 2) return { error: 'At least 2 fixations are needed.' };
+    let regress = 0, sumDur = 0, sumAmp = 0, sumVel = 0;
+    for (let i = 0; i < N; i++) {
+      if (!(rows[i][0] > 0)) return { error: 'Row ' + (i + 2) + ' has a fixation duration of zero or less.' };
+      sumDur += rows[i][0];
+    }
+    for (let i = 0; i < N - 1; i++) {
+      const dx = rows[i + 1][1] - rows[i][1], dy = rows[i + 1][2] - rows[i][2];
+      if (dx < 0) regress++;
+      const amp = Math.sqrt(dx * dx + dy * dy);
+      sumAmp += amp;
+      sumVel += amp / rows[i][0];
+    }
+    const meanDur = sumDur / N;
+    let ss = 0;
+    for (let i = 0; i < N; i++) ss += (rows[i][0] - meanDur) * (rows[i][0] - meanDur);
+    const raw = [regress, regress / N, meanDur, Math.sqrt(ss / (N - 1)), sumAmp / N, sumVel / N];
+    const tensor = new Float32Array(6);
+    for (let k = 0; k < 6; k++) tensor[k] = (raw[k] - cfg.eng_scaler_mean[k]) / cfg.eng_scaler_scale[k];
+    return { raw: raw, tensor: tensor };
+  }
+
   const sigmoid = z => 1 / (1 + Math.exp(-z));
   const writingScore = p => p[1] + p[2];                       // P(Reversal) + P(Corrected)
   const fuse = (pw, pr, f) => sigmoid(f.coef[0] * pw + f.coef[1] * pr + f.intercept);
 
-  return { rgbaToGray, resizeBilinear, hasLightBackground, prepareImage, parseCsv, prepareSequence, sigmoid, writingScore, fuse };
+  return { rgbaToGray, resizeBilinear, hasLightBackground, prepareImage, parseCsv, prepareSequence, engineeredFeatures, sigmoid, writingScore, fuse };
 });

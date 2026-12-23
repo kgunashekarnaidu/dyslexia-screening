@@ -2,7 +2,7 @@
 
 A static website that runs a handwriting CNN and an eye-tracking LSTM in the browser and combines their scores with a logistic regression layer. It is a research prototype from a final-year project at Godavari Institute of Engineering and Technology. It does not diagnose anything.
 
-Live site: set this after deploying, for example `https://<your-username>.github.io/<repo-name>/`
+Live site: https://kgunashekarnaidu.github.io/dyslexia-screening/
 
 ## Run it on your computer
 ```bash
@@ -36,13 +36,16 @@ The tests include 15 real training images (approximate crops recovered from the 
 | `tools/` | Scripts to convert new models and rebuild `config.json`. |
 | `make_pages.py` | Regenerates the six HTML pages. Edit text there, then run `python make_pages.py`. |
 
-## Replace the baseline models with the final ones
-1. `python tools/export_to_onnx.py models/cnn_v3.keras docs/models/cnn.onnx`
-2. `python tools/export_to_onnx.py models/lstm_final.keras docs/models/lstm.onnx`
-3. `python tools/make_config.py models/<scaler>.pkl models/<fusion>.pkl final`
-4. Run the tests, then push. The "demo models" notice on the Screening page disappears when the label is not `baseline`.
+## Model set
+The site runs the final models: CNN v3 (no rotation) and the dual-input LSTM with its six engineered features. To rebuild them from the `.keras` and `.pkl` files in `models/final/`:
+1. `python tools/export_to_onnx.py models/final/cnn_v3_no_rotation.keras docs/models/cnn.onnx`
+2. `python tools/export_to_onnx.py models/final/lstm_dual_input_final.keras docs/models/lstm.onnx`
+3. `python tools/make_config.py models/final/lstm_scaler_v2.pkl models/final/fusion_logistic_regression_v2.pkl final models/final/lstm_engineered_scaler.pkl`
+4. `pytest tests`
 
-The dual-input LSTM also needs the six engineered features computed in the browser. Add that function to `docs/js/core.js` and a matching one to `python/predict.py`, with a parity test.
+The six features are computed from the fixation file in `docs/js/core.js` (`engineeredFeatures`) and `python/predict.py`. Their definitions were recovered by matching the saved scaler on the 210 ETDD70 recordings, because the training code for them was not kept. Regression count is the number of fixations where `fix_x` moves left. The rate is that count divided by the number of fixations N. The duration mean and standard deviation (n-1) come from `duration_ms`. Saccade amplitude is the sum of the distances between consecutive fixations divided by N. Saccade velocity is the sum of each distance divided by the duration of the fixation it leaves, divided by N.
+
+The old baseline files are still in `models/` for comparison.
 
 ## Data
 - Handwriting: Isa et al. dyslexia handwriting dataset (Kaggle).

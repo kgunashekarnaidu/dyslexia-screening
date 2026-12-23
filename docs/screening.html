@@ -25,7 +25,7 @@
 <h3>2. Eye-tracking file</h3>
 <label for="csvfile">Fixation data (CSV)</label>
 <input id="csvfile" type="file" accept=".csv,text/csv">
-<p class="small muted">Needs these columns: <code>duration_ms, fix_x, fix_y, disp_x, disp_y</code>, one row per fixation, in order.</p>
+<p class="small muted">Needs these columns: <code>duration_ms, fix_x, fix_y, disp_x, disp_y</code>, one row per fixation, in time order, with at least 2 rows. Durations must be above zero.</p>
 <p id="csvinfo" class="small"></p>
 <p id="csverr" class="err small"></p>
 </div>

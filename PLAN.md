@@ -23,17 +23,15 @@ Goal: a free, always-on website for the hybrid CNN-LSTM dyslexia screening proje
 |---|---|---|
 | 1 | Load the saved models, test conversion | Done |
 | 2 | Shared preprocessing code, Python reference, parity tests | Done |
-| 3 | Six-page website, screening demo | Done (runs the baseline model set) |
+| 3 | Six-page website, screening demo | Done |
 | 4 | GitHub repo, test workflow, Pages workflow, Dockerfile | Files ready. You create the repo and push. |
-| 5 | Swap in the final models (CNN v3, dual-input LSTM, matching scaler and fusion) | Waiting on files, see below |
+| 5 | Swap in the final models (CNN v3, dual-input LSTM, matching scaler and fusion) | Done. Features recovered from the data, parity checked against Keras on all 210 recordings. |
 | 6 | Real sample inputs on the demo page | Waiting on a few real files, see `samples/README.md` |
 | 7 | Project report, demo video, viva slides | Not started |
 
-## What is still needed from the team
-1. **CNN v3** saved as `.keras` (the 87.63% run). Only the baseline and v2 files were in the uploads. v2 is the worse rotation model and should not be used.
-2. **Dual-input LSTM** `.keras`, the scaler for its engineered features, and the **fusion pickle** trained with v3 and the dual LSTM (the 93.0% configuration).
-3. **The code that computes the six engineered features** (regression count, regression rate, mean fixation duration, fixation-duration standard deviation, mean saccade amplitude, mean saccade velocity). The browser needs the same formulas.
-4. A handful of **real sample files** from the two public datasets.
+## What is still open
+1. A handful of real sample files from the two public datasets for the demo page (the handwriting archive is password protected).
+2. The original code for the six engineered features. The definitions in use were recovered from the data and reproduce the saved scaler, but the team's own cell would confirm them.
 
 ## Handwriting colours (resolved)
 The training images are mostly white strokes on a black background, and a few are black on white (seen in the notebook figures). On 15 real images recovered from the notebook figure, the baseline CNN got 15 of 15 right with the training colours and 7 of 15 with the colours flipped. The site now detects a light background and flips the picture by default, and the user can override it. Still unchecked: whether picture colour correlates with class in the dataset. A quick count of border brightness per class in the Kaggle notebook would settle it.

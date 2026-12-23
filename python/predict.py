@@ -34,11 +34,25 @@ def prepare_sequence(rows):
     out[0, : len(scaled)] = scaled
     return out
 
+def engineered_features(rows):
+    """Six features from the whole recording: regression count and rate, mean and std (ddof=1) of fixation
+    duration, mean fixation-to-fixation distance (sum / N) and mean distance per previous-fixation duration."""
+    c = CFG['lstm']
+    r = np.asarray(rows, dtype='float64')
+    d, x, y = r[:, 0], r[:, 1], r[:, 2]
+    n = len(r)
+    dx = np.diff(x); amp = np.hypot(dx, np.diff(y))
+    reg = int((dx < 0).sum())
+    raw = np.array([reg, reg / n, d.mean(), d.std(ddof=1), amp.sum() / n, (amp / d[:-1]).sum() / n])
+    z = (raw - np.array(c['eng_scaler_mean'])) / np.array(c['eng_scaler_scale'])
+    return raw, z.astype('float32').reshape(1, 6)
+
 def writing_probs(gray_uint8, mode='asis'):
     return _cnn.run(None, {_cnn.get_inputs()[0].name: prepare_image(gray_uint8, mode)})[0][0]
 
 def reading_prob(rows):
-    return float(_lstm.run(None, {_lstm.get_inputs()[0].name: prepare_sequence(rows)})[0][0][0])
+    feed = {'seq_input': prepare_sequence(rows), 'eng_input': engineered_features(rows)[1]}
+    return float(_lstm.run(None, feed)[0][0][0])
 
 def fuse(p_writing, p_reading):
     f = CFG['fusion']

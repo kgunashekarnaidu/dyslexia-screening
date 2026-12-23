@@ -1,6 +1,6 @@
 {
- "model_version": "baseline",
- "description": "Baseline CNN (87.28% test accuracy), single-input LSTM (73.8% 5-fold CV), fusion trained on simulated pairing (95.0%).",
+ "model_version": "final",
+ "description": "CNN v3 (87.9% over six runs), dual-input LSTM (79.0% subject-independent), fusion trained on simulated pairing (93.0%).",
  "cnn": {
   "file": "models/cnn.onnx",
   "size": 32,
@@ -34,13 +34,37 @@
    192.6674427901351,
    0.4510370850912194,
    0.403054324125879
+  ],
+  "eng_features": [
+   "regression_count",
+   "regression_rate",
+   "mean_fixation_duration",
+   "fixation_duration_std",
+   "mean_saccade_amplitude",
+   "saccade_velocity_mean"
+  ],
+  "eng_scaler_mean": [
+   57.86190476190476,
+   0.2408569323206767,
+   521.6570820744068,
+   413.3622839380643,
+   100.3143262821611,
+   0.3599408877806581
+  ],
+  "eng_scaler_scale": [
+   32.657602865845966,
+   0.050093989473019816,
+   153.15839329193528,
+   170.7106839516037,
+   33.93952511617532,
+   0.13430870147101634
   ]
  },
  "fusion": {
   "coef": [
-   3.8922250511136767,
-   2.536636518561871
+   3.9762040541814696,
+   2.987451979548372
   ],
-  "intercept": -3.1684311351138477
+  "intercept": -3.5791026856053523
  }
 }
