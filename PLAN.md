@@ -30,8 +30,9 @@ Goal: a free, always-on website for the hybrid CNN-LSTM dyslexia screening proje
 | 7 | Project report, demo video, viva slides | Not started |
 
 ## What is still open
-1. A handful of real sample files from the two public datasets for the demo page (the handwriting archive is password protected).
-2. The original code for the six engineered features. The definitions in use were recovered from the data and reproduce the saved scaler, but the team's own cell would confirm them.
+1. A handful of real handwriting sample files from the Isa dataset for the demo page (the archive is password protected).
+2. Code for the handwriting baselines in the paper (Linear SVM 70.1%, MLP 84.3%, Random Forest 86.4%, XGBoost 87.0%) and the six-run CNN v3 average (87.9%). It is in none of the three notebooks.
+3. Fusion v2 used scores from the final LSTM, which was trained on all 210 sequences, so its 93.0% is partly in-sample. The paper calls it a feasibility result.
 
 ## Handwriting colours (resolved)
 The training images are mostly white strokes on a black background, and a few are black on white (seen in the notebook figures). On 15 real images recovered from the notebook figure, the baseline CNN got 15 of 15 right with the training colours and 7 of 15 with the colours flipped. The site now detects a light background and flips the picture by default, and the user can override it. Still unchecked: whether picture colour correlates with class in the dataset. A quick count of border brightness per class in the Kaggle notebook would settle it.

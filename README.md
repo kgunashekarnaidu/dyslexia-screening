@@ -43,7 +43,9 @@ The site runs the final models: CNN v3 (no rotation) and the dual-input LSTM wit
 3. `python tools/make_config.py models/final/lstm_scaler_v2.pkl models/final/fusion_logistic_regression_v2.pkl final models/final/lstm_engineered_scaler.pkl`
 4. `pytest tests`
 
-The six features are computed from the fixation file in `docs/js/core.js` (`engineeredFeatures`) and `python/predict.py`. Their definitions were recovered by matching the saved scaler on the 210 ETDD70 recordings, because the training code for them was not kept. Regression count is the number of fixations where `fix_x` moves left. The rate is that count divided by the number of fixations N. The duration mean and standard deviation (n-1) come from `duration_ms`. Saccade amplitude is the sum of the distances between consecutive fixations divided by N. Saccade velocity is the sum of each distance divided by the duration of the fixation it leaves, divided by N.
+The six features are computed from the fixation file in `docs/js/core.js` (`engineeredFeatures`) and `python/predict.py`. They follow `compute_engineered_features` in `notebooks/02_lstm_and_eda.ipynb` (cell 58). On all 210 ETDD70 recordings the site's values match the notebook function to 1e-13 and reproduce the saved scaler. The site differs from the notebook only on invalid files: it rejects a recording with fewer than 2 fixations or a duration of zero or less, where the notebook returns zeros or skips that row.
+
+The notebooks in `notebooks/` have their outputs cleared. They hold the training code for the CNN, the dual-input LSTM, GroupKFold, the eye-tracking baselines (SVM, Random Forest, MLP, XGBoost) and fusion v2.
 
 The old baseline files are still in `models/` for comparison.
 
