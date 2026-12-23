@@ -1,0 +1,46 @@
+{
+ "model_version": "baseline",
+ "description": "Baseline CNN (87.28% test accuracy), single-input LSTM (73.8% 5-fold CV), fusion trained on simulated pairing (95.0%).",
+ "cnn": {
+  "file": "models/cnn.onnx",
+  "size": 32,
+  "classes": [
+   "Normal",
+   "Reversal",
+   "Corrected"
+  ],
+  "writing_score": "P(Reversal)+P(Corrected)"
+ },
+ "lstm": {
+  "file": "models/lstm.onnx",
+  "max_len": 635,
+  "columns": [
+   "duration_ms",
+   "fix_x",
+   "fix_y",
+   "disp_x",
+   "disp_y"
+  ],
+  "scaler_mean": [
+   556.046374970031,
+   826.683317300241,
+   481.4038931689779,
+   0.7545918091966062,
+   0.7167919537897925
+  ],
+  "scaler_scale": [
+   518.265562350743,
+   340.81729554334834,
+   192.6674427901351,
+   0.4510370850912194,
+   0.403054324125879
+  ]
+ },
+ "fusion": {
+  "coef": [
+   3.8922250511136767,
+   2.536636518561871
+  ],
+  "intercept": -3.1684311351138477
+ }
+}

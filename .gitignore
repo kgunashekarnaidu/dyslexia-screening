@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+tests/cases.json
+tests/js_out.json
+*_sm/
+node_modules/

@@ -1,0 +1,7 @@
+numpy
+onnxruntime
+opencv-python-headless
+pandas
+scikit-learn
+joblib
+pytest

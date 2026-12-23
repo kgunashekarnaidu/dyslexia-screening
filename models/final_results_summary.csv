@@ -1,0 +1,4 @@
+Model,Accuracy,AUC,Notes
+CNN (baseline),0.8728,,"Held-out test set (56,723 images)"
+LSTM (5-fold CV mean),0.738,0.843,5-fold cross-validation on 210 samples
+Fusion (simulated pairing),0.95,0.9955,Simulated same-label pairing; see limitations

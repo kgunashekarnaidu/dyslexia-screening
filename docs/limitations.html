@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Limitations | Dyslexia Risk Screening</title>
+<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body><main><div class="wrap">
+
+<h1>Limitations</h1>
+<p class="lead">These are the main reasons the results should be read with care.</p>
+<div class="card"><h3>Simulated pairing inflates the fusion numbers</h3><p>The two datasets share no children. Fusion was trained and tested on pairs matched by class label, so label information leaks into the fusion layer. The 93 to 95% figures are a ceiling for feasibility, not a result. The headline results are the single-branch ones.</p></div>
+<div class="card"><h3>Small eye-tracking sample</h3><p>ETDD70 has 70 children and 210 sequences. Fold-to-fold accuracy ranged from 73.8% to 88.1%. The subject-independent check passed for the LSTM branch.</p></div>
+<div class="card"><h3>No subject check for the handwriting branch</h3><p>The public handwriting dataset has no child identifiers. Its filenames show only seven numeric prefixes, and the whole Normal class (86,537 images) follows a different naming scheme. A subject-independent split was not possible.</p></div>
+<div class="card"><h3>Labels are proxies</h3><p>Handwriting labels describe writing patterns, and the eye-tracking labels come from a study recruited through a counselling centre. Neither is a clinical diagnosis, which is why the site says "risk".</p></div>
+<div class="card"><h3>Hardware limits</h3><p>All training ran on a CPU-only laptop. That kept images at 32 by 32 pixels and limited hyperparameter searching. Higher resolutions may help with Reversal versus Normal confusion.</p></div>
+<div class="card"><h3>Demo limits</h3><p>The demo expects a cropped single letter and fixation files from a lab-grade tracker. Photos of full pages and webcam gaze data are outside what the models were trained on.</p></div>
+<h2>Planned next steps</h2>
+<ol class="steps"><li>Collect handwriting and eye-tracking data from the same 15 to 25 children, with consent and a validated screening checklist.</li><li>Record subject identifiers so the handwriting branch can be tested subject-independently.</li><li>Try higher image resolution, more engineered features, and GRU or attention models.</li></ol>
+
+</div></main>
+<script src="js/nav.js"></script>
+</body></html>

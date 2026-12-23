@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Screening | Dyslexia Risk Screening</title>
+<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body><main><div class="wrap">
+
+<h1>Screening demo</h1>
+<p class="lead">Upload one or both inputs. The models run inside your browser, so your files are not sent anywhere.</p>
+<div class="notice"><b>Research prototype.</b> This site shows the models from a final-year research project. It does not give a diagnosis and it is not a medical device.</div>
+<div id="baselinenote" class="notice" style="display:none"><b>Demo models.</b> This site currently loads the baseline model set. The Results page reports the final models.</div>
+<div class="grid g2">
+<div class="panel">
+<h3>1. Handwriting image</h3>
+<label for="imgfile">Written letters (PNG or JPG). Choose 10 to 20 for a steadier result.</label>
+<input id="imgfile" type="file" accept="image/*" multiple>
+<p class="small"><label for="polarity" style="font-weight:400">Colours</label>
+<select id="polarity"><option value="auto" selected>Detect automatically (recommended)</option><option value="asis">Use the picture as it is</option><option value="invert">Flip the colours</option></select></p>
+<p class="small muted">The training images are mostly white strokes on a black background. The model sees the preview below, so check that it shows a clear light letter on black.</p>
+<p id="polnote" class="small"></p>
+<p id="imgerr" class="err small"></p>
+<div id="previewbox" style="display:none"><p class="small muted">What the model sees (32 by 32 pixels)</p><div id="thumbs" class="thumbs"></div></div>
+</div>
+<div class="panel">
+<h3>2. Eye-tracking file</h3>
+<label for="csvfile">Fixation data (CSV)</label>
+<input id="csvfile" type="file" accept=".csv,text/csv">
+<p class="small muted">Needs these columns: <code>duration_ms, fix_x, fix_y, disp_x, disp_y</code>, one row per fixation, in order.</p>
+<p id="csvinfo" class="small"></p>
+<p id="csverr" class="err small"></p>
+</div>
+</div>
+<div class="panel">
+<h3>3. Report details (optional)</h3>
+<div class="row"><div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" placeholder="for example C-014"></div>
+<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18" style="width:90px"></div></div>
+<p class="small muted">Use a code, not the child's name. Nothing is stored, and the report exists only on this page until you print or save it.</p>
+</div>
+<p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
+<p id="modelinfo" class="small muted"></p>
+<div id="results"></div>
+
+</div></main>
+<script src="js/nav.js"></script><script src="vendor/ort.wasm.min.js"></script><script src="js/core.js"></script><script src="js/app.js"></script>
+</body></html>

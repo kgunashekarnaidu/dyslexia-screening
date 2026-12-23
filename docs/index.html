@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home | Dyslexia Risk Screening</title>
+<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body><main><div class="wrap">
+
+<section class="hero">
+<div>
+<h1>Early dyslexia risk screening from handwriting and eye movements</h1>
+<p class="lead">Two models look at the same problem from different sides. One reads a child's handwriting. The other reads how their eyes move across a text. A third layer combines the two scores.</p>
+<p class="row"><a class="btn" href="screening.html">Try the screening demo</a> <a class="btn ghost" href="how-it-works.html">See how it works</a></p>
+</div>
+<div>
+<div class="tiles">
+<figure><img src="assets/tile-normal.png" alt="A normal letter C, white strokes on black"><figcaption>Normal</figcaption></figure>
+<figure><img src="assets/tile-reversal.png" alt="A reversed letter, white strokes on black"><figcaption>Reversal</figcaption></figure>
+<figure><img src="assets/tile-corrected.png" alt="A letter with corrected strokes, white strokes on black"><figcaption>Corrected</figcaption></figure>
+</div>
+<p class="tilenote">Letters from the handwriting dataset, enlarged. The model sees them at 32 by 32 pixels.</p>
+</div>
+</section>
+<div class="notice"><b>Research prototype.</b> This site shows the models from a final-year research project. It does not give a diagnosis and it is not a medical device.</div>
+<h2>What the project found</h2>
+<div class="stats">
+<div class="stat">87.9%<small>Handwriting CNN accuracy on 56,723 test images (plus or minus 0.6% over six runs)</small></div>
+<div class="stat">79.0%<small>Eye-tracking LSTM accuracy when no child appears in both training and test folds (plus or minus 6.4%)</small></div>
+<div class="stat">93.0%<small>Fusion accuracy on simulated pairing. A feasibility test only, not a real-world figure</small></div>
+</div>
+<h2>Why two signals</h2>
+<p>Children with dyslexia often show more letter reversals and corrected strokes when they write, and longer, more variable fixations with more backward jumps when they read. Most tools use only one of these. This project tests whether combining them is practical.</p>
+<h2>Where to go next</h2>
+<div class="grid g2">
+<div class="card"><h3>Screening</h3><p>Upload a handwriting image and an eye-tracking file and see both scores. Everything runs in your browser.</p><a href="screening.html">Open the demo</a></div>
+<div class="card"><h3>Results and limits</h3><p>Every number in the paper, with the limits stated next to it.</p><a href="results.html">Results</a> or <a href="limitations.html">limitations</a></div>
+</div>
+
+</div></main>
+<script src="js/nav.js"></script>
+</body></html>

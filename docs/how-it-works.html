@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works | Dyslexia Risk Screening</title>
+<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body><main><div class="wrap">
+
+<h1>How it works</h1>
+<p class="lead">Two separate models produce one score each. A small logistic regression layer combines them.</p>
+<figure><img src="assets/fig1-flowchart.png" alt="Hybrid CNN-LSTM dyslexia prediction pipeline." loading="lazy"><figcaption><b>Figure 1.</b> Hybrid CNN-LSTM dyslexia prediction pipeline.</figcaption></figure>
+<h2>The three parts</h2>
+<div class="card"><h3>Handwriting branch (CNN)</h3>
+<p>A small convolutional network reads a 32 by 32 grayscale image of a letter and sorts it into Normal, Reversal or Corrected. It was trained on the Isa et al. handwriting dataset of 208,372 images. The writing score is the chance of Reversal plus the chance of Corrected.</p></div>
+<div class="card"><h3>Eye-tracking branch (LSTM)</h3>
+<p>An LSTM reads the sequence of fixations from a reading task, up to 635 steps, and gives one score. It was trained on ETDD70: 70 Czech children and 210 reading sequences. The final version also receives six engineered features such as regression rate and saccade amplitude.</p></div>
+<div class="card"><h3>Fusion layer</h3>
+<p>A logistic regression takes the writing score and the reading score and returns a combined score.</p></div>
+<figure><img src="assets/fig2-architecture.png" alt="Layered system architecture of the hybrid CNN-LSTM pipeline." loading="lazy"><figcaption><b>Figure 2.</b> Layered system architecture of the hybrid CNN-LSTM pipeline.</figcaption></figure>
+<h2>What the demo expects</h2>
+<ol class="steps">
+<li><b>Handwriting:</b> one letter, cropped close. The training images are mostly white strokes on a black background, so by default the site detects a light background and flips the picture to match. The image is shrunk to 32 by 32 pixels, so thin pencil on a busy photo works poorly.</li>
+<li><b>Eye tracking:</b> a CSV with the five columns named on the Screening page. The <code>_fixations.csv</code> files from ETDD70 already have them, along with extra columns that are ignored. Values are in the same units as the ETDD70 files. Webcam gaze is much noisier than the lab recordings the model learned from, so it is not supported.</li>
+<li><b>Both inputs:</b> the combined score only appears when both are given.</li>
+</ol>
+<h2>Privacy by design</h2>
+<p>The models run in your browser using ONNX Runtime Web. There is no server that receives your files, and nothing is stored.</p>
+
+</div></main>
+<script src="js/nav.js"></script>
+</body></html>
