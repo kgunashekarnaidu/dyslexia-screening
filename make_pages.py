@@ -45,7 +45,7 @@ page('index.html', 'Home', f'''
 {NOTICE}
 <h2>What the project found</h2>
 <div class="stats">
-<div class="stat">87.9%<small>Handwriting CNN accuracy on 56,723 test images (plus or minus 0.6% over six runs)</small></div>
+<div class="stat">88.4%<small>Handwriting CNN accuracy on 56,723 test images (mean of 12 runs, plus or minus 0.7%)</small></div>
 <div class="stat">79.0%<small>Eye-tracking LSTM accuracy when no child appears in both training and test folds (plus or minus 6.4%)</small></div>
 <div class="stat">93.0%<small>Fusion accuracy on simulated pairing. A feasibility test only, not a real-world figure</small></div>
 </div>
@@ -126,14 +126,14 @@ page('results.html', 'Results', f'''
 <h2>Handwriting branch</h2>
 {table(['Variant','Accuracy','Notes'],[['Baseline (no augmentation)','87.28%','Single run'],['v2 (with rotation)','86.07%','Rotation of 15 degrees, shift and zoom'],['v3 (without rotation)','87.63%','Shift and zoom only']],'CNN augmentation variants on the 56,723-image test set.',1,(1,))}
 {fig('fig3-cnn-variants.png','CNN accuracy by augmentation variant.',3)}
-<p>Rotation made the CNN worse. This task depends on the orientation of a letter, and a rotated letter can look like a reversal when it is not one. Over six runs with different seeds, the v3 model averaged 87.94% (plus or minus 0.57%).</p>
+<p>Rotation made the CNN worse. This task depends on the orientation of a letter, and a rotated letter can look like a reversal when it is not one. Over 12 runs (two sets of six, seeds 1 to 6), the v3 model averaged 88.41% (plus or minus 0.71%). The model running on this site is one earlier run of the same setup, which scored 87.63%.</p>
 {table(['Class','Precision','Recall'],[['Normal','0.80','0.90'],['Reversal','0.91','0.82'],['Corrected','0.94','0.91']],'Per-class results for v3. Weighted F1 is 0.88.',2,(1,2))}
 {fig('fig4-confusion.png','Confusion matrix of CNN v3 on the test set.',4)}
 <h2>Eye-tracking branch</h2>
 {table(['Evaluation','Accuracy','AUC'],[['Single-input LSTM, 5-fold stratified','73.8%','0.843'],['Dual-input LSTM, 5-fold stratified','79.5% &plusmn; 5.2%','0.882 &plusmn; 0.036'],['Dual-input LSTM, subject-independent (GroupKFold)','79.0% &plusmn; 6.4%','0.879 &plusmn; 0.049']],'LSTM configurations. The subject-independent row keeps all of a child&#39;s sequences on one side of each split.',3,(1,2))}
 {fig('fig6-groupkfold.png','LSTM: label-stratified versus subject-independent evaluation. Error bars show standard deviation across folds.',5)}
 <h2>Classical baselines</h2>
-<p>SVM, Random Forest, MLP and XGBoost were trained on the same features. On eye tracking they scored 75.2% to 76.2%, about 2.8 points below the LSTM. Welch's t-tests on the five folds did not show this gap to be statistically significant (p between 0.32 and 0.52). On handwriting, XGBoost reached 87.0% against 87.9% for the CNN.</p>
+<p>SVM, Random Forest, MLP and XGBoost were trained on the same features. On eye tracking they scored 75.2% to 76.2%, about 2.8 points below the LSTM. Welch's t-tests on the five folds did not show this gap to be statistically significant (p between 0.32 and 0.52). On handwriting, XGBoost reached 87.1% against 88.4% for the CNN.</p>
 {fig('fig7-baselines.png','Classical ML baselines versus deep learning, by branch.',6)}
 <h2>Fusion</h2>
 {table(['Configuration','Accuracy','AUC'],[['Baseline CNN + single-input LSTM','95.0%','0.996'],['CNN v3 + dual-input LSTM','93.0%','0.991']],'Fusion results on simulated pairing. No child provided both handwriting and eye-tracking data, so pairs were matched by class label. These numbers show the design works. They do not measure real multimodal accuracy.',4,(1,2))}

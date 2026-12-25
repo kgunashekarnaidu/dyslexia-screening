@@ -31,7 +31,7 @@ Goal: a free, always-on website for the hybrid CNN-LSTM dyslexia screening proje
 
 ## What is still open
 1. A handful of real handwriting sample files from the Isa dataset for the demo page (the archive is password protected).
-2. Code for the handwriting baselines in the paper (Linear SVM 70.1%, MLP 84.3%, Random Forest 86.4%, XGBoost 87.0%) and the six-run CNN v3 average (87.9%). It is in none of the three notebooks.
+2. Done: `notebooks/04_cnn_v3_runs_and_baselines.ipynb` reproduces the CNN v3 average over 12 runs (88.41%, std 0.71) and the handwriting baselines (Linear SVM 69.8%, MLP 85.6%, Random Forest 86.6%, XGBoost 87.1%). The paper and site use these numbers.
 3. Fusion v2 used scores from the final LSTM, which was trained on all 210 sequences, so its 93.0% is partly in-sample. The paper calls it a feasibility result.
 
 ## Handwriting colours (resolved)

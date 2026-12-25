@@ -1,6 +1,6 @@
 {
  "model_version": "final",
- "description": "CNN v3 (87.9% over six runs), dual-input LSTM (79.0% subject-independent), fusion trained on simulated pairing (93.0%).",
+ "description": "CNN v3 (87.6% on the test set, 88.4% over 12 runs), dual-input LSTM (79.0% subject-independent), fusion trained on simulated pairing (93.0%).",
  "cnn": {
   "file": "models/cnn.onnx",
   "size": 32,

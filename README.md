@@ -45,7 +45,7 @@ The site runs the final models: CNN v3 (no rotation) and the dual-input LSTM wit
 
 The six features are computed from the fixation file in `docs/js/core.js` (`engineeredFeatures`) and `python/predict.py`. They follow `compute_engineered_features` in `notebooks/02_lstm_and_eda.ipynb` (cell 58). On all 210 ETDD70 recordings the site's values match the notebook function to 1e-13 and reproduce the saved scaler. The site differs from the notebook only on invalid files: it rejects a recording with fewer than 2 fixations or a duration of zero or less, where the notebook returns zeros or skips that row.
 
-The notebooks in `notebooks/` have their outputs cleared. They hold the training code for the CNN, the dual-input LSTM, GroupKFold, the eye-tracking baselines (SVM, Random Forest, MLP, XGBoost) and fusion v2.
+The notebooks in `notebooks/` have their outputs cleared. They hold the training code for the CNN, the dual-input LSTM, GroupKFold, the eye-tracking baselines (SVM, Random Forest, MLP, XGBoost) and fusion v2. Notebook 04 holds the six-run CNN v3 average and the handwriting baselines.
 
 The old baseline files are still in `models/` for comparison.
 

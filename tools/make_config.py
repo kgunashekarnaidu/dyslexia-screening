@@ -8,7 +8,7 @@ import json, sys, joblib
 sc = joblib.load(sys.argv[1]); fu = joblib.load(sys.argv[2]); version = sys.argv[3]
 es = joblib.load(sys.argv[4]) if len(sys.argv) > 4 else None
 desc = {"baseline": "Baseline CNN (87.28% test accuracy), single-input LSTM (73.8% 5-fold CV), fusion trained on simulated pairing (95.0%).",
-        "final": "CNN v3 (87.9% over six runs), dual-input LSTM (79.0% subject-independent), fusion trained on simulated pairing (93.0%)."}
+        "final": "CNN v3 (87.6% on the test set, 88.4% over 12 runs), dual-input LSTM (79.0% subject-independent), fusion trained on simulated pairing (93.0%)."}
 cfg = {"model_version": version, "description": desc.get(version, version),
        "cnn": {"file": "models/cnn.onnx", "size": 32, "classes": ["Normal", "Reversal", "Corrected"], "writing_score": "P(Reversal)+P(Corrected)"},
        "lstm": {"file": "models/lstm.onnx", "max_len": 635, "columns": ["duration_ms", "fix_x", "fix_y", "disp_x", "disp_y"],
