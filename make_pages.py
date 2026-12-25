@@ -96,7 +96,7 @@ page('screening.html', 'Screening', f'''
 <p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
 <p id="modelinfo" class="small muted"></p>
 <div id="results"></div>
-''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/scanpath.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
+''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/scanpath.js"></script><script src="js/heatmap.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
 
 # ---------------- How it works
 page('how-it-works.html', 'How it works', f'''
@@ -252,6 +252,7 @@ page('history.html', 'History', f'''
 <button class="btn ghost" id="histdelall" type="button">Delete everything</button></div>
 <p id="histmsg" class="small" role="status"></p>
 </div>
+<div id="trendbox"></div>
 <div id="histlist"></div>
 <div id="histview"></div>
 ''', '<script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>')

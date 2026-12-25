@@ -107,13 +107,13 @@
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  var lastRec = null, saved = false;
+  var lastRec = null, saved = false, liveTensors = [];
 
   async function run() {
     $('run').disabled = true; $('results').innerHTML = ''; setStatus('Running the models in your browser. The first run loads about 12 MB.', false);
     try {
       await loadConfig();
-      var pw = null, pr = null, flagged = 0, perLetter = [];
+      var pw = null, pr = null, flagged = 0, perLetter = []; liveTensors = [];
       if (letters.length) {
         var s = await session('cnn', cfg.cnn.file), sum = 0;
         for (var i = 0; i < letters.length; i++) {
@@ -122,7 +122,7 @@
           var out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', t, [1, cfg.cnn.size, cfg.cnn.size, 1]) });
           var probs = Array.from(out[s.outputNames[0]].data), w = Core.writingScore(probs);
           var top = probs.indexOf(Math.max.apply(null, probs));
-          perLetter.push({ file: L.name, label: cfg.cnn.classes[top], w: w });
+          perLetter.push({ file: L.name, label: cfg.cnn.classes[top], w: w }); liveTensors.push({ t: t, top: top, name: L.name, label: cfg.cnn.classes[top] });
           sum += w; if (w >= 0.5) flagged++;
         }
         pw = sum / letters.length;
@@ -163,8 +163,9 @@
       '<div id="savedauth"></div>' +
       '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission to keep these results, and the code and note contain no names.</span></label>' +
       '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p></div>';
-    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + buttons + savebox;
+    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + savebox;
     if (seqRows && window.Scanpath && $('scanpath')) Scanpath.draw($('scanpath'), seqRows);
+    if (liveTensors.length && window.Heatmap && $('heatgrid')) makeHeat(lastRec);
     $('printbtn').addEventListener('click', function () { window.print(); });
     $('pdfbtn').addEventListener('click', function () {
       try { Report.downloadPdf(lastRec); $('pdfmsg').textContent = ''; } catch (e) { $('pdfmsg').textContent = e.message; }
@@ -173,6 +174,25 @@
     $('savebtn').addEventListener('click', onSave);
     Store.mountAuth($('savedauth'), updateSave);
     updateSave();
+  }
+  async function makeHeat(rec) {
+    var mine = liveTensors.slice(), st = $('heatstatus'), grid = $('heatgrid');
+    try {
+      var s = await session('cnn', cfg.cnn.file), flat = 0;
+      for (var i = 0; i < mine.length; i++) {
+        if (rec !== lastRec) return;
+        var res = await Heatmap.compute(s, mine[i].t, cfg.cnn.size, mine[i].top);
+        var fig = document.createElement('figure'), cv = document.createElement('canvas');
+        cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Letter ' + (i + 1) + ' and its heat map');
+        var cap = document.createElement('figcaption'); cap.className = 'small';
+        cap.textContent = 'Letter ' + (i + 1) + ': ' + mine[i].label + (res.flat ? '. No single area stood out.' : '');
+        if (res.flat) flat++;
+        fig.appendChild(cv); fig.appendChild(cap); grid.appendChild(fig);
+        Heatmap.draw(cv, mine[i].t, res, cfg.cnn.size);
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
+      st.textContent = 'Left: the letter as the model saw it. Right: warmer colour means that part mattered more to the answer shown under the picture.';
+    } catch (e) { if (st) st.textContent = 'The map could not be made: ' + e.message; }
   }
   function updateSave() {
     var b = $('savebtn'); if (!b) return;

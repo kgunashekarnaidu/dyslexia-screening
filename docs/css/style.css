@@ -125,3 +125,13 @@ label.check{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
 #qualnote ul{margin:6px 0 0;padding-left:20px}
 #qualnote{margin-bottom:10px}
 @media print{.scanpath canvas{border-color:#000}}
+
+.heatgrid{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.heatgrid figure{margin:0}
+.heatgrid canvas{display:block;border:1px solid var(--line);background:#fff;width:264px;max-width:100%;height:auto}
+.heatgrid figcaption{margin-top:4px}
+.trendsvg{width:100%;max-width:720px;height:auto;background:#fff;border:1px solid var(--line)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:6px 0}
+.legend .lg{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+@media print{.heatgrid canvas{border-color:#000}.trendcard select{display:none}}
