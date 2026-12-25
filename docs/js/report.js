@@ -24,7 +24,8 @@
     if (p >= LOW && p < HIGH) return '<span class="tag mid">Close to 50%</span>';
     return p >= 0.5 ? '<span class="tag hi">Score above 50%</span>' : '<span class="tag lo">Score below 50%</span>';
   }
-  function dateStr(ms) { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
+  // The PDF stays in English (its built-in fonts cannot draw Telugu or Hindi), so it asks for the English date.
+  function dateStr(ms, forPdf) { return new Date(ms).toLocaleDateString(forPdf || !root.I18N ? undefined : root.I18N.locale(), { day: 'numeric', month: 'long', year: 'numeric' }); }
 
   // Headline wording, kept in one place so the screen, the print view and the PDF agree.
   function summarise(pw, pr, fz) {
@@ -101,7 +102,7 @@
     text('Screening report', 20, true, NAVY); gap(3);
 
     text('Child code: ' + (rec.code || 'not given') + '     Age: ' + (rec.age ? rec.age + ' years' : 'not given'), 11, true); gap(1.5);
-    text('Date: ' + dateStr(rec.createdAt) + '     Model set: ' + rec.model_version, 11, false, GREY); gap(2);
+    text('Date: ' + dateStr(rec.createdAt, true) + '     Model set: ' + rec.model_version, 11, false, GREY); gap(2);
     if (rec.notes) { text('Note: ' + rec.notes, 10.5, false); gap(2); }
 
     // verdict box

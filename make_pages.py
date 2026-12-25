@@ -11,7 +11,7 @@ def page(fn, title, body, scripts=''):
 <body><main><div class="wrap">
 {body}
 </div></main>
-<script src="js/nav.js"></script>{scripts}
+<script src="js/nav.js"></script><script src="js/i18n-data.js"></script><script src="js/i18n.js"></script>{scripts}
 </body></html>'''
     open(os.path.join(OUT, fn), 'w', encoding='utf-8').write(html)
 

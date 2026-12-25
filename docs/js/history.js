@@ -4,6 +4,7 @@
   var rows = [];
 
   function esc(t) { return Report.esc(t); }
+  function tr(t) { return window.I18N ? I18N.t(t) : t; }
   function pct(x) { return x === null || x === undefined ? '-' : (x * 100).toFixed(1) + '%'; }
 
   function draw() {
@@ -87,7 +88,7 @@
     $('histlist').addEventListener('click', async function (ev) {
       var v = ev.target.getAttribute('data-view'), d = ev.target.getAttribute('data-del');
       if (v) open(v);
-      if (d && confirm('Delete this saved screening? This cannot be undone.')) {
+      if (d && confirm(tr('Delete this saved screening? This cannot be undone.'))) {
         try { await Store.remove(d); msg('Deleted.'); await load(); } catch (e) { msg(e.message, true); }
       }
     });
@@ -98,7 +99,7 @@
     });
     $('histdelall').addEventListener('click', async function () {
       if (!rows.length) return;
-      if (!confirm('Delete ALL ' + rows.length + ' saved screenings? This cannot be undone.')) return;
+      if (!confirm(tr('Delete ALL ' + rows.length + ' saved screenings? This cannot be undone.'))) return;
       try { await Store.removeAll(); msg('Everything deleted.'); await load(); } catch (e) { msg(e.message, true); }
     });
   });

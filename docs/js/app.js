@@ -56,7 +56,11 @@
     for (var i = 0; i < files.length; i++) {
       try { letters.push(await loadImage(files[i])); } catch (e) { bad.push(e.message); }
     }
-    if (bad.length) $('imgerr').textContent = bad.join(' ') + ' Those files will be ignored. Please use PNG or JPG pictures.';
+    if (bad.length) {
+      var ie = $('imgerr'); ie.textContent = '';
+      bad.forEach(function (m, i) { var sp = document.createElement('span'); sp.textContent = (i ? ' ' : '') + m; ie.appendChild(sp); });
+      ie.appendChild(document.createTextNode(' Those files will be ignored. Please use PNG or JPG pictures.'));
+    }
     refreshPreview(); updateRun();
   }
   function refreshPreview() {
@@ -86,9 +90,10 @@
     var f = $('csvfile').files[0]; if (!f) return updateRun();
     await loadConfig();
     var text = await f.text(), p = Core.parseCsv(text, cfg.lstm.columns);
-    if (p.error) { $('csverr').textContent = p.error + ' This file will be ignored.'; }
+    function csvErr(m) { var e = $('csverr'); e.textContent = ''; var sp = document.createElement('span'); sp.textContent = m; e.appendChild(sp); e.appendChild(document.createTextNode(' This file will be ignored.')); }
+    if (p.error) { csvErr(p.error); }
     else if (cfg.lstm.eng_scaler_mean && Core.engineeredFeatures(p.rows, cfg.lstm).error) {
-      $('csverr').textContent = Core.engineeredFeatures(p.rows, cfg.lstm).error + ' This file will be ignored.';
+      csvErr(Core.engineeredFeatures(p.rows, cfg.lstm).error);
     } else {
       seqRows = p.rows;
       $('csvinfo').textContent = p.rows.length + ' fixations read' + (p.rows.length > cfg.lstm.max_len ? '; only the first ' + cfg.lstm.max_len + ' are used.' : '.');
