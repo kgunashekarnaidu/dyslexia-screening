@@ -1,11 +1,8 @@
-/* Paste your Firebase web app config here (see FIREBASE_SETUP.md).
-   While this is null the site stores saved screenings in the browser only. */
-window.FIREBASE_CONFIG = null;
-/* Example of what it looks like once filled in:
 window.FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyBZ3XpPd9ggg7tGpt49WQoKoT_PO9TrWwc",
+  authDomain: "dyslexia-screening-b7b14.firebaseapp.com",
+  projectId: "dyslexia-screening-b7b14",
+  storageBucket: "dyslexia-screening-b7b14.firebasestorage.app",
+  messagingSenderId: "806172722235",
+  appId: "1:806172722235:web:158fe518580c3a16d8c81e"
 };
-*/
