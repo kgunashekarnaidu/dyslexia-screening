@@ -52,3 +52,7 @@ The old baseline files are still in `models/` for comparison.
 ## Data
 - Handwriting: Isa et al. dyslexia handwriting dataset (Kaggle).
 - Eye tracking: ETDD70, Dostalova et al., SISAP 2024 (Zenodo).
+
+## History and saved reports
+
+The Screening page can save a result (code, age, note, scores) and the History page lists, reopens, exports and deletes saved results. Each report can be downloaded as a PDF. Saving works in this browser straight away. For an online account with login, follow FIREBASE_SETUP.md (free Spark plan).

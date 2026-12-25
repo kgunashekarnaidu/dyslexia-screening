@@ -101,11 +101,13 @@
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  var lastRec = null, saved = false;
+
   async function run() {
     $('run').disabled = true; $('results').innerHTML = ''; setStatus('Running the models in your browser. The first run loads about 12 MB.', false);
     try {
       await loadConfig();
-      var pw = null, pr = null, flagged = 0, perLetter = [], hwHtml = '', rdHtml = '', fzHtml = '';
+      var pw = null, pr = null, flagged = 0, perLetter = [];
       if (letters.length) {
         var s = await session('cnn', cfg.cnn.file), sum = 0;
         for (var i = 0; i < letters.length; i++) {
@@ -114,17 +116,10 @@
           var out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', t, [1, cfg.cnn.size, cfg.cnn.size, 1]) });
           var probs = Array.from(out[s.outputNames[0]].data), w = Core.writingScore(probs);
           var top = probs.indexOf(Math.max.apply(null, probs));
-          perLetter.push({ name: L.name, label: cfg.cnn.classes[top], w: w });
+          perLetter.push({ file: L.name, label: cfg.cnn.classes[top], w: w });
           sum += w; if (w >= 0.5) flagged++;
         }
         pw = sum / letters.length;
-        var n = letters.length;
-        var rows = perLetter.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.label) + '</td><td class="n">' + (r.w * 100).toFixed(1) + '%</td></tr>'; }).join('');
-        hwHtml = '<div class="card"><h3>Handwriting (CNN), ' + n + ' letter' + (n > 1 ? 's' : '') + '</h3>' +
-          '<div class="row"><span class="score">' + flagged + ' of ' + n + '</span><span class="muted">letters look like a Reversal or Corrected letter (' + (flagged / n * 100).toFixed(0) + '%)</span></div>' +
-          '<p class="small">Average writing score: <b>' + (pw * 100).toFixed(1) + '%</b>. The writing score for one letter is the chance of Reversal plus Corrected.</p>' +
-          (n < 5 ? '<p class="small err">Only ' + n + ' letter' + (n > 1 ? 's were' : ' was') + ' used. Five or more are needed for a steady summary, and 10 to 20 is better.</p>' : '') +
-          '<div class="tablewrap"><table><thead><tr><th>File</th><th>Most likely class</th><th class="n">Writing score</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
       }
       if (seqRows) {
         var s2 = await session('lstm', cfg.lstm.file);
@@ -137,41 +132,60 @@
         }
         var o2 = await s2.run(feeds);
         pr = o2[s2.outputNames[0]].data[0];
-        rdHtml = '<div class="card"><h3>Eye tracking (LSTM)</h3><div class="bar"><i style="width:' + (pr * 100).toFixed(1) + '%"></i></div>' +
-          '<div class="row"><span class="score">' + (pr * 100).toFixed(1) + '%</span>' + tag(pr) + '</div><p class="small muted">Reading score from ' + seqRows.length + ' fixations. It is the chance that the recording looks like those of the dyslexic group in ETDD70.</p></div>';
       }
-      var fz = null;
-      if (pw !== null && pr !== null) {
-        fz = Core.fuse(pw, pr, cfg.fusion);
-        fzHtml = '<div class="card"><h3>Combined score (fusion layer)</h3><div class="row"><span class="score">' + (fz * 100).toFixed(1) + '%</span>' + tag(fz) + '</div>' +
-          '<p class="small muted">The fusion layer was trained on simulated pairing, so treat this number as a demonstration of the design, not as a measured accuracy. It also follows the handwriting score most strongly, because of how the fusion layer was trained.</p></div>';
-      }
-      // overall wording: a screening flag, never a diagnosis
-      var main = fz !== null ? fz : (pw !== null ? pw : pr);
-      var which = fz !== null ? 'combined score' : (pw !== null ? 'handwriting score' : 'eye-tracking score');
-      var verdict = main >= 0.5
-        ? 'The ' + which + ' is above 50%. This child may benefit from a professional assessment.'
-        : 'The ' + which + ' is below 50%. This screening raises no flag, but it does not rule out dyslexia.';
-      var code = $('childcode').value.trim(), ageN = parseInt($('childage').value, 10), age = isFinite(ageN) ? String(ageN) : '';
-      var d = new Date(), ds = d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-      var head = '<div class="card report"><h2>Screening report</h2><div class="meta"><span>Child code: <b>' + (code ? esc(code) : 'not given') + '</b></span><span>Age: <b>' + (age ? esc(age) + ' years' : 'not given') + '</b></span><span>Date: <b>' + ds + '</b></span><span>Model set: <b>' + esc(cfg.model_version) + '</b></span></div>' +
-        '<div class="verdict">' + verdict + '</div>' +
-        '<p class="small"><b>Validation status:</b> not yet clinically validated. The models were trained on public datasets whose labels are not clinical diagnoses. Their accuracy on real children, and the sensitivity and specificity of this tool, have not been measured.</p></div>';
-      var foot = '<div class="notice"><b>Research prototype.</b> These scores are not a diagnosis, and they cannot say whether a child has dyslexia. Only a qualified professional can assess that. If you have concerns about a child\'s reading or writing, speak to a teacher first.</div>' +
-        '<p class="noprint row"><button class="btn ghost" id="printbtn" type="button">Print or save as PDF</button></p>';
-      var extra = (pw !== null && pr === null) ? '<p class="small muted noprint">Add an eye-tracking file as well to see the combined score.</p>' : ((pw === null && pr !== null) ? '<p class="small muted noprint">Add handwriting letters as well to see the combined score.</p>' : '');
-      $('results').innerHTML = head + hwHtml + rdHtml + fzHtml + extra + foot;
-      $('printbtn').addEventListener('click', function () { window.print(); });
+      var fz = (pw !== null && pr !== null) ? Core.fuse(pw, pr, cfg.fusion) : null;
+      var sm = Report.summarise(pw, pr, fz), ageN = parseInt($('childage').value, 10);
+      lastRec = {
+        code: $('childcode').value.trim(), age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
+        createdAt: Date.now(), model_version: cfg.model_version, pw: pw, pr: pr, fz: fz,
+        nLetters: letters.length, flagged: flagged, nFixations: seqRows ? seqRows.length : null,
+        perLetter: perLetter, which: sm.which, verdict: sm.verdict
+      };
+      saved = false;
+      showResult();
       setStatus('', false);
     } catch (e) { setStatus('Something went wrong: ' + e.message, true); }
     updateRun();
+  }
+
+  function showResult() {
+    var r = lastRec;
+    var extra = (r.pw !== null && r.pr === null) ? '<p class="small muted noprint">Add an eye-tracking file as well to see the combined score.</p>' : ((r.pw === null && r.pr !== null) ? '<p class="small muted noprint">Add handwriting letters as well to see the combined score.</p>' : '');
+    var buttons = '<p class="noprint row"><button class="btn" id="pdfbtn" type="button">Download PDF</button> <button class="btn ghost" id="printbtn" type="button">Print</button> <span id="pdfmsg" class="small err"></span></p>';
+    var savebox = '<div class="card noprint" id="savepanel"><h3>Save to history</h3>' +
+      '<p class="small muted">Saves the code, age, note and scores so you can open the report again later. The pictures and the eye-tracking file are not saved.</p>' +
+      '<div id="savedauth"></div>' +
+      '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission to keep these results, and the code and note contain no names.</span></label>' +
+      '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p></div>';
+    $('results').innerHTML = Report.html(r) + extra + buttons + savebox;
+    $('printbtn').addEventListener('click', function () { window.print(); });
+    $('pdfbtn').addEventListener('click', function () {
+      try { Report.downloadPdf(lastRec); $('pdfmsg').textContent = ''; } catch (e) { $('pdfmsg').textContent = e.message; }
+    });
+    $('saveok').addEventListener('change', updateSave);
+    $('savebtn').addEventListener('click', onSave);
+    Store.mountAuth($('savedauth'), updateSave);
+    updateSave();
+  }
+  function updateSave() {
+    var b = $('savebtn'); if (!b) return;
+    b.disabled = saved || !$('saveok').checked || !Store.canSave();
+    if (!Store.canSave() && Store.mode() === 'cloud') $('savemsg').textContent = 'Log in or create an account to save.';
+    else if (!saved && $('savemsg').textContent === 'Log in or create an account to save.') $('savemsg').textContent = '';
+  }
+  async function onSave() {
+    var m = $('savemsg'); m.className = 'small muted'; m.textContent = 'Saving...'; $('savebtn').disabled = true;
+    try {
+      await Store.save(lastRec); saved = true;
+      m.className = 'small'; m.textContent = 'Saved. You can find it on the History page.';
+    } catch (e) { m.className = 'small err'; m.textContent = e.message; $('savebtn').disabled = false; }
   }
 
   window.addEventListener('DOMContentLoaded', function () {
     $('imgfile').addEventListener('change', onImage);
     $('csvfile').addEventListener('change', onCsv);
     $('polarity').addEventListener('change', function () { clearResults(); refreshPreview(); });
-    $('childcode').addEventListener('input', clearResults); $('childage').addEventListener('input', clearResults);
+    $('childcode').addEventListener('input', clearResults); $('childage').addEventListener('input', clearResults); $('childnote').addEventListener('input', clearResults);
     $('run').addEventListener('click', run);
     loadConfig().catch(function () {});
     updateRun();

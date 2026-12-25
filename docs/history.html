@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History | Dyslexia Risk Screening</title>
+<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css"></head>
+<body><main><div class="wrap">
+
+<h1>History</h1>
+<p class="lead">Your saved screenings. Only the code, age, note and scores are kept. The pictures and the eye-tracking files are never saved.</p>
+<div class="notice"><b>Research prototype.</b> This site shows the models from a final-year research project. It does not give a diagnosis and it is not a medical device.</div>
+<div class="panel"><div id="histauth"></div></div>
+<div id="histtools" style="display:none">
+<div class="row"><div><label for="histfilter">Find a child code</label><input id="histfilter" type="text" style="width:200px"></div>
+<button class="btn ghost" id="histcsv" type="button">Export to spreadsheet (CSV)</button>
+<button class="btn ghost" id="histdelall" type="button">Delete everything</button></div>
+<p id="histmsg" class="small" role="status"></p>
+</div>
+<div id="histlist"></div>
+<div id="histview"></div>
+
+</div></main>
+<script src="js/nav.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>
+</body></html>

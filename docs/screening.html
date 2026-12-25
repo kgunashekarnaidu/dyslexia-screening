@@ -33,13 +33,14 @@
 <div class="panel">
 <h3>3. Report details (optional)</h3>
 <div class="row"><div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" placeholder="for example C-014"></div>
-<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18" style="width:90px"></div></div>
-<p class="small muted">Use a code, not the child's name. Nothing is stored, and the report exists only on this page until you print or save it.</p>
+<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18" style="width:90px"></div>
+<div><label for="childnote">Note</label><input id="childnote" type="text" maxlength="300" style="width:300px" placeholder="for example: class 3, reads slowly"></div></div>
+<p class="small muted">Use a code, not the child's name, and keep names out of the note. Nothing is stored unless you choose Save to history after the result. Otherwise the report exists only on this page until you print or download it.</p>
 </div>
 <p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
 <p id="modelinfo" class="small muted"></p>
 <div id="results"></div>
 
 </div></main>
-<script src="js/nav.js"></script><script src="vendor/ort.wasm.min.js"></script><script src="js/core.js"></script><script src="js/app.js"></script>
+<script src="js/nav.js"></script><script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>
 </body></html>

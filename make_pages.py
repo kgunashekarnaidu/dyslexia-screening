@@ -88,13 +88,14 @@ page('screening.html', 'Screening', f'''
 <div class="panel">
 <h3>3. Report details (optional)</h3>
 <div class="row"><div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" placeholder="for example C-014"></div>
-<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18" style="width:90px"></div></div>
-<p class="small muted">Use a code, not the child's name. Nothing is stored, and the report exists only on this page until you print or save it.</p>
+<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18" style="width:90px"></div>
+<div><label for="childnote">Note</label><input id="childnote" type="text" maxlength="300" style="width:300px" placeholder="for example: class 3, reads slowly"></div></div>
+<p class="small muted">Use a code, not the child's name, and keep names out of the note. Nothing is stored unless you choose Save to history after the result. Otherwise the report exists only on this page until you print or download it.</p>
 </div>
 <p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
 <p id="modelinfo" class="small muted"></p>
 <div id="results"></div>
-''', '<script src="vendor/ort.wasm.min.js"></script><script src="js/core.js"></script><script src="js/app.js"></script>')
+''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
 
 # ---------------- How it works
 page('how-it-works.html', 'How it works', f'''
@@ -154,6 +155,22 @@ page('limitations.html', 'Limitations', f'''
 <ol class="steps"><li>Collect handwriting and eye-tracking data from the same 15 to 25 children, with consent and a validated screening checklist.</li><li>Record subject identifiers so the handwriting branch can be tested subject-independently.</li><li>Try higher image resolution, more engineered features, and GRU or attention models.</li></ol>
 ''')
 
+# ---------------- History
+page('history.html', 'History', f'''
+<h1>History</h1>
+<p class="lead">Your saved screenings. Only the code, age, note and scores are kept. The pictures and the eye-tracking files are never saved.</p>
+{NOTICE}
+<div class="panel"><div id="histauth"></div></div>
+<div id="histtools" style="display:none">
+<div class="row"><div><label for="histfilter">Find a child code</label><input id="histfilter" type="text" style="width:200px"></div>
+<button class="btn ghost" id="histcsv" type="button">Export to spreadsheet (CSV)</button>
+<button class="btn ghost" id="histdelall" type="button">Delete everything</button></div>
+<p id="histmsg" class="small" role="status"></p>
+</div>
+<div id="histlist"></div>
+<div id="histview"></div>
+''', '<script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>')
+
 # ---------------- Team
 page('team.html', 'Team and privacy', f'''
 <h1>Team and privacy</h1>
@@ -164,7 +181,7 @@ page('team.html', 'Team and privacy', f'''
 </div>
 <p>Contact: <a href="mailto:gunashekarkhandapu@gmail.com">gunashekarkhandapu@gmail.com</a></p>
 <h2>Privacy</h2>
-<ul><li>The models run in your browser. Your files are not uploaded to any server.</li><li>The site does not use accounts, cookies for tracking, or analytics.</li><li>Please do not upload images or recordings of children unless you have permission from a parent or guardian.</li></ul>
+<ul><li>The models run in your browser. Your pictures and eye-tracking files are never uploaded to any server.</li><li>If you choose Save to history, only the child code, age, note, scores and model set are stored. If cloud login is switched on, that summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in your browser.</li><li>Use a code instead of a name, and keep names out of the note. You can delete one screening or everything on the History page.</li><li>The site does not use tracking cookies or analytics.</li><li>Please do not use images or recordings of children unless you have permission from a parent or guardian.</li></ul>
 <h2>Data and credits</h2>
 <ul><li>Handwriting: Isa et al. dyslexia handwriting dataset, published on Kaggle.</li><li>Eye tracking: ETDD70 (Dostalova et al., SISAP 2024), available on Zenodo.</li><li>In-browser inference: ONNX Runtime Web.</li><li>Fonts: Bricolage Grotesque and Source Serif 4, both under the SIL Open Font License.</li></ul>
 ''')

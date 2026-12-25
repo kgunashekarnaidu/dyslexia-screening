@@ -105,3 +105,15 @@ ul{max-width:68ch}li{margin-bottom:6px}
   .report .verdict{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .notice{background:#fff;border:1px solid #000;border-left:6px solid #000}
 }
+
+/* history and login */
+.tablewrap{overflow-x:auto}
+table.hist{border-collapse:collapse;width:100%;font-size:.95rem}
+table.hist th,table.hist td{border-bottom:1px solid var(--pale);padding:8px 10px;text-align:left;vertical-align:top}
+table.hist th{font-family:var(--head)}
+table.hist .acts{white-space:nowrap}
+.btn.sm{padding:4px 10px;font-size:.88rem}
+.authbox input,#histfilter,#childnote{font:inherit}
+label.check{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
+.err{color:#9b1c1c}
+@media print{#savepanel,.authbox,#histtools,#histlist,#histauth{display:none!important}}
