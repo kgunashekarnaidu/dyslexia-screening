@@ -60,6 +60,35 @@
     return out;
   }
 
+
+  // Quick checks on a picture before it is scored. gray is 0..255 at up to 128 pixels on the long side;
+  // origW and origH are the size of the file as uploaded. Returns plain-language problems, never blocks.
+  // Thresholds were set on the project's sample letters, which score 17 or more on sharpness and 187 or more on contrast.
+  function imageQuality(gray, w, h, origW, origH) {
+    const n = w * h, issues = [];
+    if (Math.min(origW, origH) < 32) issues.push('is only ' + origW + ' by ' + origH + ' pixels. The model uses 32 by 32, so a smaller picture is stretched and may score unreliably.');
+    const sorted = Float32Array.from(gray).sort();
+    const p5 = sorted[Math.floor(0.05 * (n - 1))], p95 = sorted[Math.floor(0.95 * (n - 1))], med = sorted[Math.floor(0.5 * (n - 1))];
+    const range = p95 - p5;
+    let ink = 0;
+    if (range > 20) { const t = 0.35 * range; for (let i = 0; i < n; i++) if (Math.abs(gray[i] - med) > t) ink++; ink /= n; }
+    if (range <= 20 || ink < 0.01) return { issues: ['looks almost blank. Check that the letter is in the picture.'], contrast: range, ink: ink, sharp: 0 };
+    let sharp = 0;
+    if (w >= 3 && h >= 3) {
+      let sum = 0, sum2 = 0, m = 0;
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x, l = gray[i - 1] + gray[i + 1] + gray[i - w] + gray[i + w] - 4 * gray[i];
+        sum += l; sum2 += l * l; m++;
+      }
+      const v = sum2 / m - (sum / m) * (sum / m);
+      sharp = v / (range * range) * 1000;
+    }
+    if (range < 60) issues.push('has low contrast. Write darker, or retake the photo in better light.');
+    if (ink > 0.6) issues.push('is mostly covered by ink or shadow. Crop closer to the letter, on a plain background.');
+    if (sharp < 5 && origW * origH >= 64 * 64) issues.push('looks blurry. Hold the camera steady and retake the photo.');
+    return { issues: issues, contrast: range, ink: ink, sharp: sharp };
+  }
+
   // Parse a CSV text and keep the named columns. Returns {rows, error}.
   function parseCsv(text, columns) {
     const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim().length);
@@ -120,5 +149,5 @@
   const writingScore = p => p[1] + p[2];                       // P(Reversal) + P(Corrected)
   const fuse = (pw, pr, f) => sigmoid(f.coef[0] * pw + f.coef[1] * pr + f.intercept);
 
-  return { rgbaToGray, resizeBilinear, hasLightBackground, prepareImage, parseCsv, prepareSequence, engineeredFeatures, sigmoid, writingScore, fuse };
+  return { rgbaToGray, resizeBilinear, hasLightBackground, imageQuality, prepareImage, parseCsv, prepareSequence, engineeredFeatures, sigmoid, writingScore, fuse };
 });

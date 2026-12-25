@@ -18,14 +18,21 @@
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function pc(x) { return (x * 100).toFixed(1) + '%'; }
-  function tag(p) { return p >= 0.5 ? '<span class="tag hi">Score above 50%</span>' : '<span class="tag lo">Score below 50%</span>'; }
+  // Scores from 40% to 60% are treated as uncertain. This band is a precaution chosen by the team, not a clinically derived range.
+  var LOW = 0.4, HIGH = 0.6;
+  function tag(p) {
+    if (p >= LOW && p < HIGH) return '<span class="tag mid">Close to 50%</span>';
+    return p >= 0.5 ? '<span class="tag hi">Score above 50%</span>' : '<span class="tag lo">Score below 50%</span>';
+  }
   function dateStr(ms) { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
 
   // Headline wording, kept in one place so the screen, the print view and the PDF agree.
   function summarise(pw, pr, fz) {
     var main = fz !== null ? fz : (pw !== null ? pw : pr);
     var which = fz !== null ? 'combined score' : (pw !== null ? 'handwriting score' : 'eye-tracking score');
-    var verdict = main >= 0.5
+    var verdict = (main >= LOW && main < HIGH)
+      ? 'The ' + which + ' is close to the 50% line (between 40% and 60%), so the result is uncertain. It is neither a clear flag nor a clear all-clear. Repeat the screening with more letters or a new recording, and speak to a teacher if you are concerned.'
+      : main >= 0.5
       ? 'The ' + which + ' is above 50%. This child may benefit from a professional assessment.'
       : 'The ' + which + ' is below 50%. This screening raises no flag, but it does not rule out dyslexia.';
     return { which: which, verdict: verdict };
@@ -33,15 +40,16 @@
 
   function letterName(r, i) { return 'Letter ' + (i + 1) + (r.file ? ' (' + r.file + ')' : ''); }
 
-  function html(rec) {
-    var out = '', n = rec.nLetters || 0;
+  function html(rec, opts) {
+    opts = opts || {};
+    var out = '', n = rec.nLetters || 0, sm = summarise(rec.pw, rec.pr, rec.fz);
     out += '<div class="card report"><h2>Screening report</h2><div class="meta">' +
       '<span>Child code: <b>' + (rec.code ? esc(rec.code) : 'not given') + '</b></span>' +
       '<span>Age: <b>' + (rec.age ? esc(rec.age) + ' years' : 'not given') + '</b></span>' +
       '<span>Date: <b>' + dateStr(rec.createdAt) + '</b></span>' +
       '<span>Model set: <b>' + esc(rec.model_version) + '</b></span></div>' +
       (rec.notes ? '<p class="small"><b>Note:</b> ' + esc(rec.notes) + '</p>' : '') +
-      '<div class="verdict">' + esc(rec.verdict) + '</div>' +
+      '<div class="verdict">' + esc(sm.verdict) + '</div>' +
       '<p class="small"><b>Validation status:</b> ' + esc(VALIDATION.replace('Validation status: ', '')) + '</p></div>';
     if (rec.pw !== null && n) {
       var rows = (rec.perLetter || []).map(function (r, i) {
@@ -55,7 +63,7 @@
     }
     if (rec.pr !== null) {
       out += '<div class="card"><h3>Eye tracking (LSTM)</h3><div class="bar"><i style="width:' + (rec.pr * 100).toFixed(1) + '%"></i></div>' +
-        '<div class="row"><span class="score">' + pc(rec.pr) + '</span>' + tag(rec.pr) + '</div><p class="small muted">Reading score from ' + rec.nFixations + ' fixations. It is the chance that the recording looks like those of the dyslexic group in ETDD70.</p></div>';
+        '<div class="row"><span class="score">' + pc(rec.pr) + '</span>' + tag(rec.pr) + '</div><p class="small muted">Reading score from ' + rec.nFixations + ' fixations. It is the chance that the recording looks like those of the dyslexic group in ETDD70.</p>' + (opts.eyeExtra || '') + '</div>';
     }
     if (rec.fz !== null) {
       out += '<div class="card"><h3>Combined score (fusion layer)</h3><div class="row"><span class="score">' + pc(rec.fz) + '</span>' + tag(rec.fz) + '</div>' +
@@ -98,7 +106,7 @@
 
     // verdict box
     doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-    var vlines = doc.splitTextToSize(latin(rec.verdict), CW - 14);
+    var vlines = doc.splitTextToSize(latin(summarise(rec.pw, rec.pr, rec.fz).verdict), CW - 14);
     var bh = vlines.length * 5.6 + 8;
     need(bh + 4);
     doc.setFillColor.apply(doc, NAVY); doc.rect(M, y, CW, bh, 'F');

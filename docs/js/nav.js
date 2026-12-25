@@ -1,5 +1,5 @@
 (function(){
-  var pages=[['index.html','Home'],['screening.html','Screening'],['history.html','History'],['how-it-works.html','How it works'],['results.html','Results'],['limitations.html','Limitations'],['team.html','Team and privacy']];
+  var pages=[['index.html','Home'],['screening.html','Screening'],['history.html','History'],['how-it-works.html','How it works'],['results.html','Results'],['limitations.html','Limitations'],['next-steps.html','Next steps'],['team.html','Team and privacy']];
   var here=location.pathname.split('/').pop()||'index.html';
   var nav=pages.map(function(p){return '<a href="'+p[0]+'"'+(p[0]===here?' class="on"':'')+'>'+p[1]+'</a>';}).join('');
   var h=document.createElement('header');h.className='site';

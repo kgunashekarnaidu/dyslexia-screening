@@ -90,7 +90,7 @@ ul{max-width:68ch}li{margin-bottom:6px}
 @media print{
   @page{margin:14mm}
   header.site,footer.site,.noprint,.hero{display:none!important}
-  .wrap>*:not(#results):not(#histview){display:none!important}
+  .wrap>*:not(#results):not(#histview):not(#printable){display:none!important}
   body{background:#fff;color:#000;font-size:11pt}
   main{padding:0}.wrap{max-width:none;padding:0}
   .card{break-inside:auto}
@@ -117,3 +117,11 @@ table.hist .acts{white-space:nowrap}
 label.check{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
 .err{color:#9b1c1c}
 @media print{#savepanel,.authbox,#histtools,#histlist,#histauth{display:none!important}}
+
+/* batch 1 */
+.tag.mid{background:#FFE9A8;border:1px solid var(--navy)}
+.scanpath{margin-top:14px}
+.scanpath canvas{display:block;border:1px solid var(--line);background:#fff}
+#qualnote ul{margin:6px 0 0;padding-left:20px}
+#qualnote{margin-bottom:10px}
+@media print{.scanpath canvas{border-color:#000}}

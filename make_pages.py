@@ -74,6 +74,7 @@ page('screening.html', 'Screening', f'''
 <p class="small muted">The training images are mostly white strokes on a black background. The model sees the preview below, so check that it shows a clear light letter on black.</p>
 <p id="polnote" class="small"></p>
 <p id="imgerr" class="err small"></p>
+<div id="qualnote" class="small" aria-live="polite"></div>
 <div id="previewbox" style="display:none"><p class="small muted">What the model sees (32 by 32 pixels)</p><div id="thumbs" class="thumbs"></div></div>
 </div>
 <div class="panel">
@@ -95,7 +96,7 @@ page('screening.html', 'Screening', f'''
 <p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
 <p id="modelinfo" class="small muted"></p>
 <div id="results"></div>
-''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
+''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/scanpath.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
 
 # ---------------- How it works
 page('how-it-works.html', 'How it works', f'''
@@ -149,10 +150,94 @@ page('limitations.html', 'Limitations', f'''
 <div class="card"><h3>Small eye-tracking sample</h3><p>ETDD70 has 70 children and 210 sequences. Fold-to-fold accuracy ranged from 73.8% to 88.1%. The subject-independent check passed for the LSTM branch.</p></div>
 <div class="card"><h3>No subject check for the handwriting branch</h3><p>The public handwriting dataset has no child identifiers. Its filenames show only seven numeric prefixes, and the whole Normal class (86,537 images) follows a different naming scheme. A subject-independent split was not possible.</p></div>
 <div class="card"><h3>Labels are proxies</h3><p>Handwriting labels describe writing patterns, and the eye-tracking labels come from a study recruited through a counselling centre. Neither is a clinical diagnosis, which is why the site says "risk".</p></div>
+<div class="card"><h3>The 40 to 60% band is a precaution</h3><p>Scores from 40% to 60% are reported as uncertain. This band was chosen by the team to avoid treating a near-tie as a clear answer. It was not derived from clinical data, and the 50% line itself is only the point where the model leans one way or the other.</p></div>
 <div class="card"><h3>Hardware limits</h3><p>All training ran on a CPU-only laptop. That kept images at 32 by 32 pixels and limited hyperparameter searching. Higher resolutions may help with Reversal versus Normal confusion.</p></div>
 <div class="card"><h3>Demo limits</h3><p>The demo expects a cropped single letter and fixation files from a lab-grade tracker. Photos of full pages and webcam gaze data are outside what the models were trained on.</p></div>
 <h2>Planned next steps</h2>
 <ol class="steps"><li>Collect handwriting and eye-tracking data from the same 15 to 25 children, with consent and a validated screening checklist.</li><li>Record subject identifiers so the handwriting branch can be tested subject-independently.</li><li>Try higher image resolution, more engineered features, and GRU or attention models.</li></ol>
+''')
+
+# ---------------- Next steps
+page('next-steps.html', 'What to do next', f'''
+<h1>What to do next</h1>
+<p class="lead">A screening result is a starting point for a conversation. It is not an answer. This page explains what to do with each kind of result.</p>
+{NOTICE}
+<h2>If the score is 50% or more</h2>
+<ul>
+<li>Do not tell the child or the family that the child has dyslexia. Say that the screening found some patterns that are worth a closer look.</li>
+<li>Show the report to the class teacher, the school counsellor or a special educator.</li>
+<li>Suggest a full assessment by a qualified professional, such as a clinical psychologist, a developmental paediatrician or a special educator trained in learning difficulties. Only they can diagnose dyslexia.</li>
+<li>Have the child's eyesight and hearing checked as well. Problems with either can affect reading and writing.</li>
+</ul>
+<h2>If the score is from 40% to 60%</h2>
+<ul>
+<li>The result is uncertain, so it is neither a flag nor an all-clear.</li>
+<li>Repeat the screening on another day with 10 to 20 letters, and a fresh eye-tracking recording if you have one.</li>
+<li>If you are still concerned, take the same steps as for a score of 50% or more.</li>
+</ul>
+<h2>If the score is below 40%</h2>
+<ul>
+<li>The tool found no warning signs. That does not rule out dyslexia.</li>
+<li>The tool looks only at letter shapes and at eye movements during reading. Dyslexia can also show up in spelling, reading speed and sounding out new words.</li>
+<li>If the child keeps struggling, speak to the teacher whatever the score says.</li>
+</ul>
+<h2>Signs worth mentioning to a teacher or doctor</h2>
+<p>These are commonly described signs. Any one of them alone is not a reason to worry, but several together over time are worth raising.</p>
+<ul>
+<li>Reads slowly and with effort compared with classmates.</li>
+<li>Finds it hard to sound out new words.</li>
+<li>Spells the same word in different ways, or keeps making the same spelling mistakes.</li>
+<li>Still mixes up similar letters such as b and d after the first years of school.</li>
+<li>Avoids reading aloud or writing tasks.</li>
+<li>Has a parent or sibling with reading difficulties.</li>
+</ul>
+<p>A teacher's observations count for more than this tool does.</p>
+<h2>In India</h2>
+<p>Specific learning disability is one of the disabilities recognised under the Rights of Persons with Disabilities Act, 2016. After an assessment, a certifying authority can issue a certificate that may support help in school and in exams. The rules differ by state and by school board, so ask the school or the district disability office what applies.</p>
+<h2>If you are running the screening</h2>
+<ul>
+<li>Get permission from a parent or guardian first. A <a href="consent.html">printable information and consent sheet</a> is available.</li>
+<li>Use a code instead of the child's name, in the code field and in the note.</li>
+<li>Present it as a writing activity. It is not a test the child can fail.</li>
+<li>Use 10 to 20 letters, written clearly, and photograph them in good light.</li>
+</ul>
+<h2>What this tool cannot do</h2>
+<ul>
+<li>It cannot diagnose dyslexia or any other condition.</li>
+<li>It has not been tested on real children, so its accuracy there is unknown.</li>
+<li>The eye-tracking model learned from Czech children, and the handwriting model from images in a public dataset.</li>
+<li>The combined score was trained on pairs that were matched artificially, so it shows the design and not a measured accuracy.</li>
+</ul>
+<p><a href="limitations.html">Read the full list of limitations</a></p>
+''')
+
+# ---------------- Consent sheet
+page('consent.html', 'Consent sheet', f'''
+<div id="printable">
+<div class="notice noprint"><b>Template.</b> This sheet was written by the project team. Before it is used with real children, ask your project guide or your institution's ethics committee to approve the wording, and add the school's details.</div>
+<p class="noprint"><button class="btn" type="button" onclick="window.print()">Print this sheet</button></p>
+<h1>Information and consent sheet for parents and guardians</h1>
+<p>School or organisation: ______________________________ &nbsp; Date: ______________<br>Child code (used instead of the name on all records): ______________</p>
+<h2>What this is</h2>
+<p>We are students at Godavari Institute of Engineering and Technology, Rajahmundry, doing a final-year research project. It is a computer tool that looks at a child's handwriting of single letters and, if an eye tracker is available, at eye movements during reading. The tool is a research prototype. It does not diagnose dyslexia or any other condition, and it has not yet been tested for accuracy on real children.</p>
+<h2>What would happen</h2>
+<p>Your child writes 10 to 20 letters, which are photographed or scanned. If an eye tracker is used, your child reads a short text while it records. It is presented as a writing activity, and your child can stop at any time.</p>
+<h2>What is kept</h2>
+<p>We keep a child code, the age, a short note and the scores. We do not keep the child's name, the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the researcher can open.</p>
+<h2>What the result means</h2>
+<p>The result is not a diagnosis. If the tool flags something, we will suggest speaking to the class teacher and to a qualified professional. A low score does not mean that there is no difficulty.</p>
+<h2>Your choice</h2>
+<p>Taking part is voluntary. You can say no, or withdraw at any time, and it will not affect your child's schooling in any way. To have your child's record deleted, quote the child code and write to gunashekarkhandapu@gmail.com.</p>
+<h2>Consent</h2>
+<p>&#9744; I have read this sheet and my questions have been answered.<br>
+&#9744; I agree that my child's handwriting (and eye movements, if recorded) may be used for this screening.<br>
+&#9744; I agree that the summary of scores may be kept for the project.<br>
+&#9744; I agree that the result may be shared with my child's class teacher. (Optional)</p>
+<p>Parent or guardian name: ____________________ &nbsp; Relationship: ____________<br><br>
+Signature: ______________________________ &nbsp; Date: ______________</p>
+<p>Researcher name: ______________________________<br><br>
+Signature: ______________________________ &nbsp; Date: ______________</p>
+</div>
 ''')
 
 # ---------------- History

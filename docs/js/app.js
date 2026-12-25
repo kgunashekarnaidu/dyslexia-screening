@@ -34,7 +34,8 @@
         x.drawImage(img, 0, 0, w, h);
         var d = x.getImageData(0, 0, w, h).data;
         URL.revokeObjectURL(url);
-        resolve({ name: file.name, gray: Core.rgbaToGray(d, w * h), w: w, h: h });
+        var gray = Core.rgbaToGray(d, w * h);
+        resolve({ name: file.name, gray: gray, w: w, h: h, issues: Core.imageQuality(gray, w, h, img.naturalWidth, img.naturalHeight).issues });
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(file.name + ' could not be read as an image.')); };
       img.src = url;
@@ -60,13 +61,18 @@
   }
   function refreshPreview() {
     var box = $('thumbs'); box.innerHTML = '';
-    if (!letters.length) { $('previewbox').style.display = 'none'; $('polnote').textContent = ''; return; }
+    if (!letters.length) { $('previewbox').style.display = 'none'; $('polnote').textContent = ''; $('qualnote').innerHTML = ''; return; }
     var c = cfg || { cnn: { size: 32 } }, flipped = 0;
     letters.forEach(function (L) {
       var t = Core.prepareImage(L.gray, L.w, L.h, c.cnn.size, $('polarity').value);
       if (t.flipped) flipped++;
       var cv = thumb(t, c.cnn.size); cv.title = L.name; box.appendChild(cv);
     });
+    var warn = [];
+    letters.forEach(function (L) { (L.issues || []).forEach(function (m) { warn.push(L.name + ' ' + m); }); });
+    $('qualnote').innerHTML = warn.length
+      ? '<b>Picture check.</b> ' + warn.length + ' warning' + (warn.length > 1 ? 's' : '') + '. You can still run the models, but scores from poor pictures are less reliable.<ul>' + warn.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>'
+      : '<span class="muted">Picture check: no problems found.</span>';
     $('previewbox').style.display = 'block';
     $('polnote').textContent = $('polarity').value === 'auto'
       ? (flipped ? flipped + ' of ' + letters.length + ' pictures had a light background and were flipped to white strokes on black.' : 'Dark backgrounds detected, so the pictures were left as they are.')
@@ -157,7 +163,8 @@
       '<div id="savedauth"></div>' +
       '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission to keep these results, and the code and note contain no names.</span></label>' +
       '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p></div>';
-    $('results').innerHTML = Report.html(r) + extra + buttons + savebox;
+    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + buttons + savebox;
+    if (seqRows && window.Scanpath && $('scanpath')) Scanpath.draw($('scanpath'), seqRows);
     $('printbtn').addEventListener('click', function () { window.print(); });
     $('pdfbtn').addEventListener('click', function () {
       try { Report.downloadPdf(lastRec); $('pdfmsg').textContent = ''; } catch (e) { $('pdfmsg').textContent = e.message; }
