@@ -47,7 +47,13 @@
       });
     });
   })();
-  var readyOk = ready.catch(function (e) { cloud = false; user = { email: 'this browser', local: true }; Store.initError = e.message; });
+  var offline = false;
+  // If cloud login was meant to be on but Firebase could not start (no internet), do not quietly fall back to browser storage:
+  // records saved there would never reach the account. Screening still works, saving is switched off until the page is reloaded online.
+  var readyOk = ready.catch(function (e) {
+    Store.initError = e.message;
+    if (cfg) { cloud = false; offline = true; user = null; } else { cloud = false; user = { email: 'this browser', local: true }; }
+  });
 
   // ---------- friendly messages for the common Firebase errors
   function nice(e) {
@@ -76,9 +82,9 @@
   var Store = {
     initError: null,
     ready: function () { return readyOk; },
-    mode: function () { return cloud ? 'cloud' : 'local'; },
+    mode: function () { return cloud ? 'cloud' : (offline ? 'offline' : 'local'); },
     user: function () { return user; },
-    canSave: function () { return cloud ? !!(user && user.uid) : true; },
+    canSave: function () { return offline ? false : (cloud ? !!(user && user.uid) : true); },
     onAuth: function (f) { listeners.push(f); },
     nice: nice,
 
@@ -148,6 +154,10 @@
       function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
       function draw() {
         if (!el.isConnected) return;
+        if (offline) {
+          el.innerHTML = '<p class="small muted">You are offline, so saving and the history are switched off. Screening still works. Connect to the internet and reload the page to log in.</p>';
+          return;
+        }
         if (!cloud) {
           el.innerHTML = '<p class="small muted">Cloud login is not switched on for this site, so saved screenings stay in this browser only. They are lost if you clear the browser data.' + (Store.initError ? ' (Firebase did not start: ' + esc(Store.initError) + ')' : '') + '</p>';
           return;

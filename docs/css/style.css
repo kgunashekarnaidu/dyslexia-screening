@@ -135,3 +135,8 @@ label.check{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
 .legend .lg{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
 @media print{.heatgrid canvas{border-color:#000}.trendcard select{display:none}}
+.dupbox:empty{display:none}
+.dupbox{margin-top:10px;padding:10px 12px;background:#FFF4D6;border:1px solid var(--navy)}
+@media print{.dupbox{display:none!important}}
+.installbtn{margin-left:auto;align-self:center}
+@media print{.installbtn{display:none!important}}

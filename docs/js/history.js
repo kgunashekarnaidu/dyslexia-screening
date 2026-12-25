@@ -26,7 +26,7 @@
 
   function trend() {
     var box = $('trendbox'), byCode = {};
-    rows.forEach(function (r) { var c = String(r.code || '').trim(); if (c) (byCode[c] = byCode[c] || []).push(r); });
+    rows.forEach(function (r) { var c = String(r.code || '').trim().toLowerCase(); if (c) (byCode[c] = byCode[c] || []).push(r); });
     var codes = Object.keys(byCode).filter(function (c) { return byCode[c].length >= 2; }).sort();
     if (!codes.length) { box.innerHTML = rows.length ? '<p class="small muted noprint">Save two or more screenings with the same child code to see how the scores change over time.</p>' : ''; return; }
     if (codes.indexOf(trendCode) < 0) trendCode = codes[0];
@@ -34,7 +34,7 @@
     var W = 720, H = 280, L = 44, R = 16, T = 14, B = 46, pw = W - L - R, ph = H - T - B;
     function X(i) { return L + (recs.length === 1 ? pw / 2 : pw * i / (recs.length - 1)); }
     function Y(v) { return T + ph * (1 - v); }
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="trendsvg" role="img" aria-label="Score trend for ' + esc(trendCode) + '">';
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="trendsvg" role="img" aria-label="Score trend for ' + esc(String(recs[0].code).trim()) + '">';
     svg += '<rect x="' + L + '" y="' + Y(0.6) + '" width="' + pw + '" height="' + (Y(0.4) - Y(0.6)) + '" fill="#FFE9A8" opacity="0.6"/>';
     [0, 0.25, 0.5, 0.75, 1].forEach(function (v) {
       svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 0.5 ? '#061B3D' : '#cfd6e2') + '" stroke-dasharray="' + (v === 0.5 ? '5 4' : '0') + '"/>' +
@@ -51,9 +51,10 @@
     });
     svg += '</svg>';
     var legend = SERIES.map(function (s) { return '<span class="lg"><i style="background:' + s[2] + '"></i>' + s[1] + '</span>'; }).join('');
-    var opts = codes.map(function (c) { return '<option' + (c === trendCode ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+    var shown = String(recs[recs.length - 1].code).trim();
+    var opts = codes.map(function (c) { return '<option value="' + esc(c) + '"' + (c === trendCode ? ' selected' : '') + '>' + esc(String(byCode[c][0].code).trim()) + '</option>'; }).join('');
     box.innerHTML = '<div class="card trendcard"><h3>Score trend</h3><div class="row noprint"><div><label for="trendsel">Child code</label><select id="trendsel">' + opts + '</select></div></div>' +
-      '<p class="small muted">' + recs.length + ' screenings for ' + esc(trendCode) + '. The dashed line is 50%. The shaded band, 40 to 60%, is the uncertain zone. A change between two screenings is not a diagnosis, and small changes are within the normal noise of the models, so look at the overall direction and talk to a professional rather than reading too much into one point.</p>' +
+      '<p class="small muted">' + recs.length + ' screenings for ' + esc(shown) + '. The dashed line is 50%. The shaded band, 40 to 60%, is the uncertain zone. A change between two screenings is not a diagnosis, and small changes are within the normal noise of the models, so look at the overall direction and talk to a professional rather than reading too much into one point.</p>' +
       '<div class="legend">' + legend + '</div>' + svg + '</div>';
     $('trendsel').addEventListener('change', function () { trendCode = this.value; trend(); });
   }
@@ -63,7 +64,7 @@
   async function load() {
     $('histtools').style.display = Store.canSave() ? '' : 'none';
     $('histview').innerHTML = '';
-    if (!Store.canSave()) { rows = []; $('trendbox').innerHTML = ''; $('histlist').innerHTML = '<p class="muted">Log in to see your saved screenings.</p>'; return; }
+    if (!Store.canSave()) { rows = []; $('trendbox').innerHTML = ''; $('histlist').innerHTML = '<p class="muted">' + (Store.mode() === 'offline' ? 'You are offline. The history is kept online, so connect to the internet and reload this page.' : 'Log in to see your saved screenings.') + '</p>'; return; }
     $('histlist').innerHTML = '<p class="muted">Loading...</p>';
     try { rows = await Store.list(); draw(); trend(); } catch (e) { $('histlist').innerHTML = ''; msg(e.message, true); }
   }

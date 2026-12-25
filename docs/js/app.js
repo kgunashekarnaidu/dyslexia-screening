@@ -162,7 +162,7 @@
       '<p class="small muted">Saves the code, age, note and scores so you can open the report again later. The pictures and the eye-tracking file are not saved.</p>' +
       '<div id="savedauth"></div>' +
       '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission to keep these results, and the code and note contain no names.</span></label>' +
-      '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p></div>';
+      '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p><div id="dupbox" class="dupbox small" role="alert"></div></div>';
     $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + savebox;
     if (seqRows && window.Scanpath && $('scanpath')) Scanpath.draw($('scanpath'), seqRows);
     if (liveTensors.length && window.Heatmap && $('heatgrid')) makeHeat(lastRec);
@@ -197,15 +197,40 @@
   function updateSave() {
     var b = $('savebtn'); if (!b) return;
     b.disabled = saved || !$('saveok').checked || !Store.canSave();
-    if (!Store.canSave() && Store.mode() === 'cloud') $('savemsg').textContent = 'Log in or create an account to save.';
-    else if (!saved && $('savemsg').textContent === 'Log in or create an account to save.') $('savemsg').textContent = '';
+    if (!Store.canSave() && Store.mode() === 'offline') $('savemsg').textContent = 'You are offline, so this cannot be saved. You can still print or download the report.';
+    else if (!Store.canSave() && Store.mode() === 'cloud') $('savemsg').textContent = 'Log in or create an account to save.';
+    else if (!saved && /^(Log in or create|You are offline)/.test($('savemsg').textContent) && Store.canSave()) $('savemsg').textContent = '';
   }
-  async function onSave() {
-    var m = $('savemsg'); m.className = 'small muted'; m.textContent = 'Saving...'; $('savebtn').disabled = true;
+  async function doSave() {
+    var m = $('savemsg'); m.className = 'small muted'; m.textContent = 'Saving...'; $('savebtn').disabled = true; $('dupbox').innerHTML = '';
     try {
       await Store.save(lastRec); saved = true;
       m.className = 'small'; m.textContent = 'Saved. You can find it on the History page.';
     } catch (e) { m.className = 'small err'; m.textContent = e.message; $('savebtn').disabled = false; }
+  }
+  // A code that is already in history may be the same child seen again (a follow-up) or a clash with another child.
+  // The user has to say which before anything is saved, so two children never end up under one code by accident.
+  async function onSave() {
+    var m = $('savemsg'), code = (lastRec.code || '').trim().toLowerCase();
+    if (code) {
+      m.className = 'small muted'; m.textContent = 'Checking the code...'; $('savebtn').disabled = true;
+      try {
+        var same = (await Store.list()).filter(function (r) { return String(r.code || '').trim().toLowerCase() === code; });
+        if (same.length) {
+          var last = same.reduce(function (a, b) { return a.createdAt > b.createdAt ? a : b; });
+          m.textContent = '';
+          $('dupbox').innerHTML = '<p><b>The code ' + esc(lastRec.code) + ' is already in your history</b> (' + same.length + ' saved, the latest on ' + esc(new Date(last.createdAt).toISOString().slice(0, 10)) + '). Is this a follow-up screening of the same child?</p>' +
+            '<p class="row"><button class="btn" id="dupyes" type="button">Yes, same child. Save as a follow-up</button> <button class="btn ghost" id="dupno" type="button">No, I will use a different code</button></p>';
+          $('dupyes').addEventListener('click', doSave);
+          $('dupno').addEventListener('click', function () {
+            $('dupbox').innerHTML = ''; m.className = 'small'; m.textContent = 'Not saved. Type a new code in the "Child code" box at the top, press Run again, then save.';
+            $('childcode').focus(); $('savebtn').disabled = false;
+          });
+          return;
+        }
+      } catch (e) { m.className = 'small err'; m.textContent = e.message; $('savebtn').disabled = false; return; }
+    }
+    await doSave();
   }
 
   window.addEventListener('DOMContentLoaded', function () {

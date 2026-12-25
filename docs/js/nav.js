@@ -8,4 +8,14 @@
   var f=document.createElement('footer');f.className='site';
   f.innerHTML='<div class="wrap">Research prototype from a final-year project at Godavari Institute of Engineering and Technology, Rajahmundry. It is not a medical device and does not give a diagnosis. Pictures and eye-tracking files never leave your device.</div>';
   document.body.appendChild(f);
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+  var ip = null;
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    ev.preventDefault(); ip = ev;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm noprint installbtn'; b.textContent = 'Install app';
+    b.addEventListener('click', function () { ip.prompt(); ip.userChoice.then(function () { b.remove(); ip = null; }); });
+    var n2 = document.querySelector('header.site .wrap'); if (n2) n2.appendChild(b);
+  });
 })();
