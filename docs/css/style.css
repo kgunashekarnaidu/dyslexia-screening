@@ -90,7 +90,7 @@ ul{max-width:68ch}li{margin-bottom:6px}
 @media print{
   @page{margin:14mm}
   header.site,footer.site,.noprint,.hero{display:none!important}
-  .wrap>*:not(#results){display:none!important}
+  .wrap>*:not(#results):not(#histview){display:none!important}
   body{background:#fff;color:#000;font-size:11pt}
   main{padding:0}.wrap{max-width:none;padding:0}
   .card{break-inside:auto}
