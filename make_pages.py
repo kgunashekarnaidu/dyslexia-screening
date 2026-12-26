@@ -34,12 +34,13 @@ page('index.html', 'Home', f'''
 <p class="row"><a class="btn" href="screening.html">Try the screening demo</a> <a class="btn ghost" href="how-it-works.html">See how it works</a></p>
 </div>
 <div>
+<div class="trace"><img src="assets/hero-trace.svg" alt="Fixation trace of one reader. Dots are fixations, lines show their order." width="560" height="300"></div>
 <div class="tiles">
 <figure><img src="assets/tile-normal.png" alt="A normal letter C, white strokes on black"><figcaption>Normal</figcaption></figure>
 <figure><img src="assets/tile-reversal.png" alt="A reversed letter, white strokes on black"><figcaption>Reversal</figcaption></figure>
 <figure><img src="assets/tile-corrected.png" alt="A letter with corrected strokes, white strokes on black"><figcaption>Corrected</figcaption></figure>
 </div>
-<p class="tilenote">Letters from the handwriting dataset, enlarged. The model sees them at 32 by 32 pixels.</p>
+<p class="tilenote">Top: where one reader's eyes went, from the public ETDD70 dataset. Bottom: letters from the handwriting dataset, enlarged. The model sees them at 32 by 32 pixels.</p>
 </div>
 </section>
 {NOTICE}
@@ -88,9 +89,9 @@ page('screening.html', 'Screening', f'''
 </div>
 <div class="panel">
 <h3>3. Report details (optional)</h3>
-<div class="row"><div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" placeholder="for example C-014"></div>
-<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18" style="width:90px"></div>
-<div><label for="childnote">Note</label><input id="childnote" type="text" maxlength="300" style="width:300px" placeholder="for example: class 3, reads slowly"></div></div>
+<div class="fields"><div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" placeholder="for example C-014"></div>
+<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18"></div>
+<div><label for="childnote">Note</label><input id="childnote" type="text" maxlength="300" placeholder="for example: class 3, reads slowly"></div></div>
 <p class="small muted">Use a code, not the child's name, and keep names out of the note. Nothing is stored unless you choose Save to history after the result. Otherwise the report exists only on this page until you print or download it.</p>
 </div>
 <p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
