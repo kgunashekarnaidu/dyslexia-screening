@@ -61,7 +61,7 @@ var HEAVY = /\\.(onnx|wasm|woff2|png|jpg)$/;
 
 self.addEventListener('install', function (e) {{
   e.waitUntil(caches.open(CACHE).then(function (c) {{
-    return Promise.all(FILES.map(function (f) {{ return c.add(f).catch(function () {{}}); }}));
+    return Promise.all(FILES.map(function (f) {{ return c.add(new Request(f, {{ cache: 'reload' }})).catch(function () {{}}); }}));
   }}).then(function () {{ return self.skipWaiting(); }}));
 }});
 self.addEventListener('activate', function (e) {{
@@ -79,7 +79,7 @@ self.addEventListener('fetch', function (e) {{
     return;
   }}
   // Pages, scripts and styles: try the network so updates show at once, fall back to the cache when offline.
-  e.respondWith(fetch(req).then(function (r) {{
+  e.respondWith(fetch(req, {{ cache: 'no-cache' }}).then(function (r) {{
     var c = r.clone(); caches.open(CACHE).then(function (x) {{ x.put(req, c); }}); return r;
   }}).catch(function () {{
     return caches.match(req, {{ ignoreSearch: true }}).then(function (hit) {{ return hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()); }});

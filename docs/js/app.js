@@ -20,7 +20,15 @@
   }
 
   // ---------- image handling (one or many letters)
-  var letters = [];   // {name, gray, w, h}
+  var letters = [];   // {name, gray, w, h, gate, issues}
+  var WHY = {
+    blank: 'looks almost blank. Check that the letter is in the picture.',
+    many: 'shows several separate shapes, so it may be a word or a line of text. Crop to one letter at a time.',
+    frame: 'has marks right up to the edges. Crop so that one letter sits in the middle of a plain background.',
+    tones: 'does not look like a single handwritten letter. It has many shades or shapes, like a photo of a person or a scene. Crop to one letter on a plain background.'
+  };
+  // Pictures that pass the letter check, plus the rejected ones when the user ticks the override.
+  function usable() { var o = $('overridepic') && $('overridepic').checked; return letters.filter(function (L) { return o || L.gate.ok; }); }
   function loadImage(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
@@ -35,7 +43,7 @@
         var d = x.getImageData(0, 0, w, h).data;
         URL.revokeObjectURL(url);
         var gray = Core.rgbaToGray(d, w * h);
-        resolve({ name: file.name, gray: gray, w: w, h: h, issues: Core.imageQuality(gray, w, h, img.naturalWidth, img.naturalHeight).issues });
+        resolve({ name: file.name, gray: gray, w: w, h: h, gate: Core.letterCheck(gray, w, h), issues: Core.imageQuality(gray, w, h, img.naturalWidth, img.naturalHeight).issues });
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(file.name + ' could not be read as an image.')); };
       img.src = url;
@@ -65,15 +73,21 @@
   }
   function refreshPreview() {
     var box = $('thumbs'); box.innerHTML = '';
-    if (!letters.length) { $('previewbox').style.display = 'none'; $('polnote').textContent = ''; $('qualnote').innerHTML = ''; return; }
+    if (!letters.length) { $('previewbox').style.display = 'none'; $('polnote').textContent = ''; $('qualnote').innerHTML = ''; $('rejnote').innerHTML = ''; $('overridebox').style.display = 'none'; return; }
     var c = cfg || { cnn: { size: 32 } }, flipped = 0;
+    var rejected = letters.filter(function (L) { return !L.gate.ok; }), override = $('overridepic').checked;
     letters.forEach(function (L) {
       var t = Core.prepareImage(L.gray, L.w, L.h, c.cnn.size, $('polarity').value);
       if (t.flipped) flipped++;
-      var cv = thumb(t, c.cnn.size); cv.title = L.name; box.appendChild(cv);
+      var cv = thumb(t, c.cnn.size); cv.title = L.name; if (!L.gate.ok && !override) cv.className = 'rej'; box.appendChild(cv);
     });
+    $('overridebox').style.display = rejected.length ? 'flex' : 'none';
+    $('rejnote').innerHTML = (rejected.length && !override)
+      ? '<b>Not scored.</b> ' + rejected.length + ' of ' + letters.length + ' pictures were left out because they did not look like a single handwritten letter. The model has only three answers, so it would still give a confident score to a face or a scene.<ul>' +
+        rejected.map(function (L) { return '<li>' + esc(L.name + ' ' + WHY[L.gate.why]) + '</li>'; }).join('') + '</ul>'
+      : (rejected.length ? '<span class="err">You chose to score pictures that do not look like a single letter. Treat those scores as meaningless.</span>' : '');
     var warn = [];
-    letters.forEach(function (L) { (L.issues || []).forEach(function (m) { warn.push(L.name + ' ' + m); }); });
+    letters.forEach(function (L) { if (!L.gate.ok && !override) return; (L.issues || []).forEach(function (m) { warn.push(L.name + ' ' + m); }); });
     $('qualnote').innerHTML = warn.length
       ? '<b>Picture check.</b> ' + warn.length + ' warning' + (warn.length > 1 ? 's' : '') + '. You can still run the models, but scores from poor pictures are less reliable.<ul>' + warn.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>'
       : '<span class="muted">Picture check: no problems found.</span>';
@@ -81,12 +95,24 @@
     $('polnote').textContent = $('polarity').value === 'auto'
       ? (flipped ? flipped + ' of ' + letters.length + ' pictures had a light background and were flipped to white strokes on black.' : 'Dark backgrounds detected, so the pictures were left as they are.')
       : letters.length + ' picture(s) loaded.';
+    if (!usable().length) { $('qualnote').innerHTML = ''; $('polnote').textContent = ''; }
   }
 
   // ---------- csv handling
+  var EYE = {
+    few: function (n) { return 'Only ' + n + ' fixations. The models need a recording of someone reading a passage, and the ETDD70 recordings have 136 to 497.'; },
+    dur: function (n) { return 'The typical fixation lasts ' + n + ' ms, which is far outside real reading (about 200 to 560 ms in the ETDD70 recordings). Check that the first column is in milliseconds.'; },
+    spot: function () { return 'All fixations are at almost the same spot, so this is not a recording of someone reading.'; },
+    unit: function () { return 'The x and y values are all between 0 and 5, so they look like fractions or another unit. The model expects pixel positions on the screen.'; },
+    far: function () { return 'The summary numbers of this file are far from every recording the model was trained on. It does not look like a recording of reading.'; },
+    fewwarn: function (n) { return 'Only ' + n + ' fixations. The ETDD70 recordings have 136 to 497, so the score may be unreliable.'; },
+    narrow: function () { return 'The fixations cover a narrower part of the screen than any ETDD70 recording, so this may not be the same kind of reading task.'; },
+    unusual: function () { return 'Some summary numbers of this file are unusual compared with the training recordings, so treat the score with extra care.'; }
+  };
   var seqRows = null;
   async function onCsv() {
     clearResults(); seqRows = null; $('csvinfo').textContent = ''; $('csverr').textContent = '';
+    $('csvwarn').innerHTML = '';
     var f = $('csvfile').files[0]; if (!f) return updateRun();
     await loadConfig();
     var text = await f.text(), p = Core.parseCsv(text, cfg.lstm.columns);
@@ -94,13 +120,17 @@
     if (p.error) { csvErr(p.error); }
     else if (cfg.lstm.eng_scaler_mean && Core.engineeredFeatures(p.rows, cfg.lstm).error) {
       csvErr(Core.engineeredFeatures(p.rows, cfg.lstm).error);
+    } else if (Core.eyeCheck(p.rows, cfg.lstm).reject.length) {
+      csvErr(Core.eyeCheck(p.rows, cfg.lstm).reject.map(function (r) { return EYE[r.k](r.n); }).join(' '));
     } else {
       seqRows = p.rows;
+      var ws = Core.eyeCheck(p.rows, cfg.lstm).warn;
+      if (ws.length) $('csvwarn').innerHTML = '<b>Recording check.</b> ' + ws.length + ' warning' + (ws.length > 1 ? 's' : '') + '. You can still run the model.<ul>' + ws.map(function (w) { return '<li>' + esc(EYE[w.k](w.n)) + '</li>'; }).join('') + '</ul>';
       $('csvinfo').textContent = p.rows.length + ' fixations read' + (p.rows.length > cfg.lstm.max_len ? '; only the first ' + cfg.lstm.max_len + ' are used.' : '.');
     }
     updateRun();
   }
-  function updateRun() { $('run').disabled = !(letters.length || seqRows); }
+  function updateRun() { $('run').disabled = !(usable().length || seqRows); }
 
   // ---------- run
   function bars(names, vals) {
@@ -112,26 +142,33 @@
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  var lastRec = null, saved = false, liveTensors = [];
+  var lastRec = null, saved = false, liveTensors = [], lastSkipped = 0, lastUnsure = 0;
 
   async function run() {
     $('run').disabled = true; $('results').innerHTML = ''; setStatus('Running the models in your browser. The first run loads about 12 MB.', false);
     try {
       await loadConfig();
-      var pw = null, pr = null, flagged = 0, perLetter = []; liveTensors = [];
-      if (letters.length) {
+      var pw = null, pr = null, flagged = 0, perLetter = [], use = usable(), skipped = letters.length - use.length, unsure = 0, override = $('overridepic').checked; liveTensors = [];
+      if (use.length) {
         var s = await session('cnn', cfg.cnn.file), sum = 0;
-        for (var i = 0; i < letters.length; i++) {
-          var L = letters[i];
+        var gs = (cfg.gate && !override) ? await session('gate', cfg.gate.file) : null;
+        for (var i = 0; i < use.length; i++) {
+          var L = use[i];
           var t = Core.prepareImage(L.gray, L.w, L.h, cfg.cnn.size, $('polarity').value);
+          if (gs) {   // second opinion from the small letter-or-not model, on the same 32 by 32 input the CNN gets
+            var go = await gs.run({ [gs.inputNames[0]]: new ort.Tensor('float32', t, [1, cfg.cnn.size, cfg.cnn.size, 1]) });
+            if (go[gs.outputNames[0]].data[0] < cfg.gate.threshold) { skipped++; continue; }
+          }
           var out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', t, [1, cfg.cnn.size, cfg.cnn.size, 1]) });
           var probs = Array.from(out[s.outputNames[0]].data), w = Core.writingScore(probs);
           var top = probs.indexOf(Math.max.apply(null, probs));
+          if (probs[top] < 0.6) unsure++;
           perLetter.push({ file: L.name, label: cfg.cnn.classes[top], w: w }); liveTensors.push({ t: t, top: top, name: L.name, label: cfg.cnn.classes[top] });
           sum += w; if (w >= 0.5) flagged++;
         }
-        pw = sum / letters.length;
+        pw = perLetter.length ? sum / perLetter.length : null;
       }
+      if (pw === null && !seqRows) throw new Error('None of the pictures looked like a single handwritten letter, so nothing was scored. Crop to one letter on a plain background and try again.');
       if (seqRows) {
         var s2 = await session('lstm', cfg.lstm.file);
         var q = Core.prepareSequence(seqRows, cfg.lstm);
@@ -149,10 +186,10 @@
       lastRec = {
         code: $('childcode').value.trim(), age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
         createdAt: Date.now(), model_version: cfg.model_version, pw: pw, pr: pr, fz: fz,
-        nLetters: letters.length, flagged: flagged, nFixations: seqRows ? seqRows.length : null,
+        nLetters: perLetter.length, flagged: flagged, nFixations: seqRows ? seqRows.length : null,
         perLetter: perLetter, which: sm.which, verdict: sm.verdict
       };
-      saved = false;
+      saved = false; lastSkipped = skipped; lastUnsure = unsure;
       showResult();
       setStatus('', false);
     } catch (e) { setStatus('Something went wrong: ' + e.message, true); }
@@ -168,6 +205,8 @@
       '<div id="savedauth"></div>' +
       '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission to keep these results, and the code and note contain no names.</span></label>' +
       '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p><div id="dupbox" class="dupbox small" role="alert"></div></div>';
+    if (lastSkipped) extra += '<p class="small muted noprint">' + lastSkipped + ' picture' + (lastSkipped > 1 ? 's were' : ' was') + ' not scored because ' + (lastSkipped > 1 ? 'they' : 'it') + ' did not look like a single handwritten letter.</p>';
+    if (lastUnsure) extra += '<p class="small muted noprint">' + lastUnsure + ' of ' + r.nLetters + ' letters were low confidence: the top answer of the model was below 60%. Treat those letters with extra care.</p>';
     $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + savebox;
     if (seqRows && window.Scanpath && $('scanpath')) Scanpath.draw($('scanpath'), seqRows);
     if (liveTensors.length && window.Heatmap && $('heatgrid')) makeHeat(lastRec);
@@ -242,6 +281,7 @@
     $('imgfile').addEventListener('change', onImage);
     $('csvfile').addEventListener('change', onCsv);
     $('polarity').addEventListener('change', function () { clearResults(); refreshPreview(); });
+    $('overridepic').addEventListener('change', function () { clearResults(); refreshPreview(); updateRun(); });
     $('childcode').addEventListener('input', clearResults); $('childage').addEventListener('input', clearResults); $('childnote').addEventListener('input', clearResults);
     $('run').addEventListener('click', run);
     loadConfig().catch(function () {});

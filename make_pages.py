@@ -75,6 +75,8 @@ page('screening.html', 'Screening', f'''
 <p class="small muted">The training images are mostly white strokes on a black background. The model sees the preview below, so check that it shows a clear light letter on black.</p>
 <p id="polnote" class="small"></p>
 <p id="imgerr" class="err small"></p>
+<div id="rejnote" class="small rejnote" aria-live="polite"></div>
+<label class="check small" id="overridebox" style="display:none"><input type="checkbox" id="overridepic"> <span>Score these pictures anyway</span></label>
 <div id="qualnote" class="small" aria-live="polite"></div>
 <div id="previewbox" style="display:none"><p class="small muted">What the model sees (32 by 32 pixels)</p><div id="thumbs" class="thumbs"></div></div>
 </div>
@@ -84,6 +86,7 @@ page('screening.html', 'Screening', f'''
 <input id="csvfile" type="file" accept=".csv,text/csv">
 <p class="small muted">Needs these columns: <code>duration_ms, fix_x, fix_y, disp_x, disp_y</code>, one row per fixation, in time order, with at least 2 rows. Durations must be above zero.</p>
 <p id="csvinfo" class="small"></p>
+<div id="csvwarn" class="small rejnote" aria-live="polite"></div>
 <p id="csverr" class="err small"></p>
 </div>
 </div>

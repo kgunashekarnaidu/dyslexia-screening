@@ -17,5 +17,6 @@ cfg = {"model_version": version, "description": desc.get(version, version),
 if es is not None:
     cfg["lstm"]["eng_features"] = ["regression_count", "regression_rate", "mean_fixation_duration", "fixation_duration_std", "mean_saccade_amplitude", "saccade_velocity_mean"]
     cfg["lstm"]["eng_scaler_mean"] = es.mean_.tolist(); cfg["lstm"]["eng_scaler_scale"] = es.scale_.tolist()
+cfg["gate"] = {"file": "models/letter_gate.onnx", "threshold": 0.15, "note": "Small letter-or-not model. Trained on synthetic letters and non-letters, tested on real project letters."}
 json.dump(cfg, open('docs/models/config.json', 'w'), indent=1)
 print('wrote docs/models/config.json')

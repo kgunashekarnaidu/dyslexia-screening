@@ -89,6 +89,73 @@
     return { issues: issues, contrast: range, ink: ink, sharp: sharp };
   }
 
+  // Decides whether a picture looks like one handwritten letter. The CNN has only three classes, so it gives a
+  // confident score to any picture, a face included. This check runs first and rejects pictures that are not
+  // a single letter on a plain background. gray is 0..255 at up to 128 pixels on the long side.
+  // Returns {ok:true} or {ok:false, why:'blank'|'many'|'frame'|'tones'}. Thresholds were set on the 45 project
+  // letters (all pass) and on 30 photos and textures (all rejected), see tests/test_letter_gate.py.
+  function letterCheck(gray, w, h) {
+    const n = w * h;
+    const sorted = Float32Array.from(gray).sort();
+    const p5 = sorted[Math.floor(0.05 * (n - 1))], p95 = sorted[Math.floor(0.95 * (n - 1))];
+    const range = p95 - p5;
+    if (range <= 20) return { ok: false, why: 'blank' };
+    const z = new Float32Array(n), hist = new Float64Array(256);
+    for (let i = 0; i < n; i++) {
+      const v = Math.min(1, Math.max(0, (gray[i] - p5) / range));
+      z[i] = v; hist[Math.min(255, Math.round(v * 255))]++;
+    }
+    // Otsu threshold
+    let sumAll = 0; for (let t = 0; t < 256; t++) sumAll += t * hist[t];
+    let wB = 0, sumB = 0, best = -1, thr = 127;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sumAll - sumB) / wF, bv = wB * wF * (mB - mF) * (mB - mF);
+      if (bv > best) { best = bv; thr = t; }
+    }
+    let mid = 0; for (let t = 64; t < 192; t++) mid += hist[t]; mid /= n;
+    let fg = new Uint8Array(n), cnt = 0;
+    for (let i = 0; i < n; i++) if (Math.round(z[i] * 255) > thr) { fg[i] = 1; cnt++; }
+    if (cnt > n / 2) { for (let i = 0; i < n; i++) fg[i] ^= 1; cnt = n - cnt; }
+    if (cnt / n < 0.01) return { ok: false, why: 'blank' };
+    // connected shapes (8 neighbours) and the box around the ink
+    const seen = new Uint8Array(n); let ncomp = 0, ncomp3 = 0, big = 0, x0 = w, x1 = -1, y0 = h, y1 = -1; const stack = [];
+    for (let s0 = 0; s0 < n; s0++) {
+      if (!fg[s0] || seen[s0]) continue;
+      ncomp++; let area = 0; stack.push(s0); seen[s0] = 1;
+      while (stack.length) {
+        const i = stack.pop(); area++;
+        const x = i % w, y = (i / w) | 0;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx; if (fg[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      if (area / n >= 0.003) ncomp3++;
+      if (area / n >= 0.01) big++;
+    }
+    const bb = ((x1 - x0 + 1) * (y1 - y0 + 1)) / n;
+    let edge = 0;
+    const zb = new Float32Array(n);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      zb[i] = (z[i - w - 1] + z[i - w] + z[i - w + 1] + z[i - 1] + z[i] + z[i + 1] + z[i + w - 1] + z[i + w] + z[i + w + 1]) / 9;
+    }
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+      const i = y * w + x;
+      const gx = (zb[i - w + 1] + 2 * zb[i + 1] + zb[i + w + 1]) - (zb[i - w - 1] + 2 * zb[i - 1] + zb[i + w - 1]);
+      const gy = (zb[i + w - 1] + 2 * zb[i + w] + zb[i + w + 1]) - (zb[i - w - 1] + 2 * zb[i - w] + zb[i - w + 1]);
+      if (Math.sqrt(gx * gx + gy * gy) > 0.5) edge++;
+    }
+    edge /= n;
+    if (mid > 0.2 || ncomp3 > 8 || (edge > 0.3 && Math.max(w, h) >= 64)) return { ok: false, why: 'tones' };
+    if (big >= 4) return { ok: false, why: 'many' };
+    if (bb > 0.85) return { ok: false, why: 'frame' };
+    return { ok: true };
+  }
+
   // Parse a CSV text and keep the named columns. Returns {rows, error}.
   function parseCsv(text, columns) {
     const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim().length);
@@ -105,6 +172,31 @@
       rows.push(r);
     }
     return { rows };
+  }
+
+  // Sanity checks on a fixation recording before it is scored. The LSTM will give a score to any table of
+  // numbers, so this rejects files that cannot be a recording of someone reading a passage, and warns about files
+  // that differ from the ETDD70 recordings it was trained on (136 to 497 fixations, median fixation 200 to 560 ms,
+  // x spread of at least 1370 px, summary z-scores never above 2.8 across all 70 children).
+  // rows: [duration_ms, fix_x, fix_y, ...]. Returns {reject:[{k,n}], warn:[{k,n}]}.
+  function eyeCheck(rows, cfg) {
+    const N = rows.length, reject = [], warn = [];
+    const dur = rows.map(r => r[0]).sort((a, b) => a - b), med = dur[Math.floor((N - 1) / 2)];
+    let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    for (const r of rows) { if (r[1] < xmin) xmin = r[1]; if (r[1] > xmax) xmax = r[1]; if (r[2] < ymin) ymin = r[2]; if (r[2] > ymax) ymax = r[2]; }
+    if (N < 20) reject.push({ k: 'few', n: N }); else if (N < 100) warn.push({ k: 'fewwarn', n: N });
+    if (med < 40 || med > 2000) reject.push({ k: 'dur', n: Math.round(med) });
+    if (xmax - xmin < 20 && ymax - ymin < 20) reject.push({ k: 'spot' });
+    else if (xmax <= 5 && ymax <= 5) reject.push({ k: 'unit' });
+    else if (xmax - xmin < 800) warn.push({ k: 'narrow' });
+    if (!reject.length && cfg && cfg.eng_scaler_mean) {
+      const ef = engineeredFeatures(rows, cfg);
+      if (!ef.error) {
+        let zmax = 0; for (let i = 0; i < ef.tensor.length; i++) zmax = Math.max(zmax, Math.abs(ef.tensor[i]));
+        if (zmax > 8) reject.push({ k: 'far' }); else if (zmax > 4) warn.push({ k: 'unusual' });
+      }
+    }
+    return { reject: reject, warn: warn };
   }
 
   // Scale only the real timesteps, then pad with zeros after the end (same as training).
@@ -149,5 +241,5 @@
   const writingScore = p => p[1] + p[2];                       // P(Reversal) + P(Corrected)
   const fuse = (pw, pr, f) => sigmoid(f.coef[0] * pw + f.coef[1] * pr + f.intercept);
 
-  return { rgbaToGray, resizeBilinear, hasLightBackground, imageQuality, prepareImage, parseCsv, prepareSequence, engineeredFeatures, sigmoid, writingScore, fuse };
+  return { rgbaToGray, resizeBilinear, hasLightBackground, imageQuality, letterCheck, prepareImage, parseCsv, prepareSequence, engineeredFeatures, eyeCheck, sigmoid, writingScore, fuse };
 });

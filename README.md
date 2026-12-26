@@ -56,3 +56,14 @@ The old baseline files are still in `models/` for comparison.
 ## History and saved reports
 
 The Screening page can save a result (code, age, note, scores) and the History page lists, reopens, exports and deletes saved results. Each report can be downloaded as a PDF. Saving works in this browser straight away. For an online account with login, follow FIREBASE_SETUP.md (free Spark plan).
+
+
+## Input checks on the Screening page
+
+The CNN has three answers only (Normal, Reversal, Corrected), so it would score any picture. The site therefore checks inputs first. None of these checks changes the paper CNN or its reported accuracy.
+
+- Picture rules (docs/js/core.js, letterCheck): rejects blank pictures, photos and textures, words and lines of text, and pictures with marks to the edges. Tests: tests/test_letter_gate.py.
+- Small letter-or-not model (docs/models/letter_gate.onnx): trained on synthetic letters against non-letters, tested on the project's real letters. Code: tools/letter_gate. Tests: tests/test_gatekeeper.py.
+- Low-confidence flag: letters where the CNN's top answer is below 60% are listed on the result page. This flag only informs. It was a weak signal on its own (AUROC about 0.78 on real letters against non-letters).
+- Eye-tracking recording check (core.js, eyeCheck): rejects files that cannot be a reading recording, and warns about unusual ones. All 70 ETDD70 T4 recordings pass. Tests: tests/test_eye_gate.py.
+- Tried and not used: Mahalanobis distance on the CNN features and an autoencoder, both fitted on synthetic letters. They did not separate real letters from non-letters.

@@ -13,6 +13,10 @@
   'use strict';
 
   var NOTICE = 'Research prototype. These scores are not a diagnosis, and they cannot say whether a child has dyslexia. Only a qualified professional can assess that. If you have concerns about a child\'s reading or writing, speak to a teacher first.';
+  function ageNote(rec) {
+    var a = rec && rec.age;
+    return (isFinite(a) && a !== null && (a > 13 || a < 5)) ? 'The models were trained on data from young school-age children. A score for a child aged ' + a + ' is less reliable.' : '';
+  }
   var VALIDATION = 'Validation status: not yet clinically validated. The models were trained on public datasets whose labels are not clinical diagnoses. Their accuracy on real children, and the sensitivity and specificity of this tool, have not been measured.';
   var FUSION_NOTE = 'The fusion layer was trained on simulated pairing, so treat this number as a demonstration of the design, not as a measured accuracy. It also follows the handwriting score most strongly, because of how the fusion layer was trained.';
 
@@ -51,7 +55,8 @@
       '<span>Model set: <b>' + esc(rec.model_version) + '</b></span></div>' +
       (rec.notes ? '<p class="small"><b>Note:</b> ' + esc(rec.notes) + '</p>' : '') +
       '<div class="verdict">' + esc(sm.verdict) + '</div>' +
-      '<p class="small"><b>Validation status:</b> ' + esc(VALIDATION.replace('Validation status: ', '')) + '</p></div>';
+      '<p class="small"><b>Validation status:</b> ' + esc(VALIDATION.replace('Validation status: ', '')) + '</p>' +
+      (ageNote(rec) ? '<p class="small err">' + esc(ageNote(rec)) + '</p>' : '') + '</div>';
     if (rec.pw !== null && n) {
       var rows = (rec.perLetter || []).map(function (r, i) {
         return '<tr><td>' + esc(letterName(r, i)) + '</td><td>' + esc(r.label) + '</td><td class="n">' + pc(r.w) + '</td></tr>';
@@ -152,7 +157,9 @@
     if (rec.fz !== null) { text(FUSION_NOTE, 9.5, false, GREY); gap(5); }
 
     text('Validation status', 11, true, NAVY); gap(1);
-    text('Not yet clinically validated. ' + VALIDATION.replace('Validation status: not yet clinically validated. ', ''), 10); gap(4);
+    text('Not yet clinically validated. ' + VALIDATION.replace('Validation status: not yet clinically validated. ', ''), 10); gap(2);
+    if (ageNote(rec)) { text(ageNote(rec), 10, true, [163, 32, 15]); gap(2); }
+    gap(2);
     // notice box
     var nl = doc.splitTextToSize(latin(NOTICE), CW - 8), nh = nl.length * 4.6 + 7;
     need(nh + 2);

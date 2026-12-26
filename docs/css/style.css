@@ -183,3 +183,7 @@ html[lang="te"] h1,html[lang="te"] h2,html[lang="te"] h3,html[lang="hi"] h1,html
 
 @media(max-width:1560px){html[lang="te"] header.site .wrap{flex-wrap:wrap;gap:4px 16px;padding-top:10px;padding-bottom:4px}html[lang="te"] nav{order:3;flex:0 0 100%;overflow-x:auto;padding-bottom:6px}html[lang="te"] .langsel{margin-left:auto}}
 @media(max-width:1560px){html[lang="hi"] header.site .wrap{flex-wrap:wrap;gap:4px 16px;padding-top:10px;padding-bottom:4px}html[lang="hi"] nav{order:3;flex:0 0 100%;overflow-x:auto;padding-bottom:6px}html[lang="hi"] .langsel{margin-left:auto}}
+
+/* letter check */
+.rejnote{background:#FDECEA;border-left:4px solid #A3200F;padding:10px 14px;margin:10px 0}.rejnote:empty{display:none}.rejnote ul{margin:6px 0 0;padding-left:20px}
+.thumbs canvas.rej{outline:3px solid #A3200F;opacity:.45}

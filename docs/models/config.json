@@ -66,5 +66,10 @@
    2.987451979548372
   ],
   "intercept": -3.5791026856053523
+ },
+ "gate": {
+  "file": "models/letter_gate.onnx",
+  "threshold": 0.15,
+  "note": "Small letter-or-not model. Trained on synthetic letters and non-letters, tested on real project letters."
  }
 }
