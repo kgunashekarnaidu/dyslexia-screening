@@ -16,6 +16,6 @@
     ev.preventDefault(); ip = ev;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm noprint installbtn'; b.textContent = 'Install app';
     b.addEventListener('click', function () { ip.prompt(); ip.userChoice.then(function () { b.remove(); ip = null; }); });
-    var n2 = document.querySelector('header.site .wrap'); if (n2) n2.appendChild(b);
+    var n2 = document.querySelector('footer.site .wrap'); if (n2) { b.style.marginTop = '16px'; n2.appendChild(b); }
   });
 })();

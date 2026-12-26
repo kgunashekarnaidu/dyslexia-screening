@@ -167,8 +167,8 @@
           el.querySelector('#auth-out').addEventListener('click', function () { Store.signOut(); });
           return;
         }
-        el.innerHTML = '<div class="authbox"><div class="row"><div><label for="auth-email">Email</label><input id="auth-email" type="text" autocomplete="username" style="width:220px"></div>' +
-          '<div><label for="auth-pw">Password</label><input id="auth-pw" type="password" autocomplete="current-password" style="width:180px"></div></div>' +
+        el.innerHTML = '<div class="authbox"><div class="authfields"><div><label for="auth-email">Email</label><input id="auth-email" type="text" autocomplete="username"></div>' +
+          '<div><label for="auth-pw">Password</label><input id="auth-pw" type="password" autocomplete="current-password"></div></div>' +
           '<p class="row"><button class="btn" type="button" id="auth-in">Log in</button> <button class="btn ghost" type="button" id="auth-up">Create account</button> <button class="btn ghost" type="button" id="auth-reset">Forgot password</button></p>' +
           '<p id="auth-msg" class="small" role="status"></p></div>';
         var msg = el.querySelector('#auth-msg');
