@@ -187,3 +187,22 @@ html[lang="te"] h1,html[lang="te"] h2,html[lang="te"] h3,html[lang="hi"] h1,html
 /* letter check */
 .rejnote{background:#FDECEA;border-left:4px solid #A3200F;padding:10px 14px;margin:10px 0}.rejnote:empty{display:none}.rejnote ul{margin:6px 0 0;padding-left:20px}
 .thumbs canvas.rej{outline:3px solid #A3200F;opacity:.45}
+
+/* report header, child details and sharing (batch 9) */
+.rephead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.rephead h2{margin:0}
+dl.pat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line,#d9e0ec);border:1px solid var(--line,#d9e0ec);border-radius:8px;overflow:hidden;margin:12px 0 16px}
+dl.pat>div{background:#f4f7fc;padding:10px 14px}
+dl.pat dt{font-size:.8125rem;color:var(--muted)}
+dl.pat dd{margin:2px 0 0;font-family:var(--head);font-weight:600;font-size:1rem;overflow-wrap:anywhere}
+.fields5{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.6fr) minmax(0,.8fr);gap:16px;align-items:end}
+.fields5 .wide{grid-column:1/-1}
+.fields5 input,.fields5 select{width:100%}
+.fields5+p{margin-top:12px}
+@media(max-width:760px){.fields5{grid-template-columns:1fr 1fr}}
+.sharebox .sharefields{max-width:380px;margin-bottom:8px}
+.sharebox .sharefields input{width:100%}
+footer.site .footlinks{display:flex;gap:20px;flex-wrap:wrap;margin:0 0 10px}
+footer.site .footlinks a{color:inherit;text-decoration:underline}
+.pmnav{background:#eef2fa;border:1px solid #d9e0ec;border-radius:8px;padding:10px 14px;margin:16px 0}
+@media print{.sharebox,.footlinks{display:none}dl.pat{break-inside:avoid}}

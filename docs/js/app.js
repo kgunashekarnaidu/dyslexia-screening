@@ -184,7 +184,7 @@
       var fz = (pw !== null && pr !== null) ? Core.fuse(pw, pr, cfg.fusion) : null;
       var sm = Report.summarise(pw, pr, fz), ageN = parseInt($('childage').value, 10);
       lastRec = {
-        code: $('childcode').value.trim(), age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
+        code: $('childcode').value.trim(), childName: $('childname').value.replace(/\s+/g, ' ').trim().slice(0, 60), sex: $('childsex').value, age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
         createdAt: Date.now(), model_version: cfg.model_version, pw: pw, pr: pr, fz: fz,
         nLetters: perLetter.length, flagged: flagged, nFixations: seqRows ? seqRows.length : null,
         perLetter: perLetter, which: sm.which, verdict: sm.verdict
@@ -201,13 +201,14 @@
     var extra = (r.pw !== null && r.pr === null) ? '<p class="small muted noprint">Add an eye-tracking file as well to see the combined score.</p>' : ((r.pw === null && r.pr !== null) ? '<p class="small muted noprint">Add handwriting letters as well to see the combined score.</p>' : '');
     var buttons = '<p class="noprint row"><button class="btn" id="pdfbtn" type="button">Download PDF</button> <button class="btn ghost" id="printbtn" type="button">Print</button> <span id="pdfmsg" class="small err"></span></p>';
     var savebox = '<div class="card noprint" id="savepanel"><h3>Save to history</h3>' +
-      '<p class="small muted">Saves the code, age, note and scores so you can open the report again later. The pictures and the eye-tracking file are not saved.</p>' +
+      '<p class="small muted">Saves the child details, note and scores so you can open the report again later. The pictures and the eye-tracking file are not saved.</p>' +
       '<div id="savedauth"></div>' +
-      '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission to keep these results, and the code and note contain no names.</span></label>' +
+      '<label class="check"><input type="checkbox" id="saveok"> <span>I have permission from a parent or guardian to keep these results.</span></label>' +
       '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p><div id="dupbox" class="dupbox small" role="alert"></div></div>';
     if (lastSkipped) extra += '<p class="small muted noprint">' + lastSkipped + ' picture' + (lastSkipped > 1 ? 's were' : ' was') + ' not scored because ' + (lastSkipped > 1 ? 'they' : 'it') + ' did not look like a single handwritten letter.</p>';
     if (lastUnsure) extra += '<p class="small muted noprint">' + lastUnsure + ' of ' + r.nLetters + ' letters were low confidence: the top answer of the model was below 60%. Treat those letters with extra care.</p>';
-    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + savebox;
+    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + (window.Share ? Share.html('sh') : '') + savebox;
+    if (window.Share) Share.wire('sh', function () { return lastRec; });
     if (seqRows && window.Scanpath && $('scanpath')) Scanpath.draw($('scanpath'), seqRows);
     if (liveTensors.length && window.Heatmap && $('heatgrid')) makeHeat(lastRec);
     $('printbtn').addEventListener('click', function () { window.print(); });
@@ -282,7 +283,7 @@
     $('csvfile').addEventListener('change', onCsv);
     $('polarity').addEventListener('change', function () { clearResults(); refreshPreview(); });
     $('overridepic').addEventListener('change', function () { clearResults(); refreshPreview(); updateRun(); });
-    $('childcode').addEventListener('input', clearResults); $('childage').addEventListener('input', clearResults); $('childnote').addEventListener('input', clearResults);
+    ['childcode', 'childname', 'childsex', 'childage', 'childnote'].forEach(function (id) { $(id).addEventListener('input', clearResults); $(id).addEventListener('change', clearResults); });
     $('run').addEventListener('click', run);
     loadConfig().catch(function () {});
     updateRun();

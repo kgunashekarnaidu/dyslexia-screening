@@ -1,6 +1,6 @@
 # Dyslexia Risk Screening: hybrid CNN-LSTM website
 
-A static website that runs a handwriting CNN and an eye-tracking LSTM in the browser and combines their scores with a logistic regression layer. It is a research prototype from a final-year project at Godavari Institute of Engineering and Technology. It does not diagnose anything.
+A static website that runs a handwriting CNN and an eye-tracking LSTM in the browser and combines their scores with a logistic regression layer. It started as a final-year project at Godavari Institute of Engineering and Technology and is built as a product: Home, Screening and History. It is a screening aid and does not diagnose anything.
 
 Live site: https://kgunashekarnaidu.github.io/dyslexia-screening/
 
@@ -34,7 +34,10 @@ The tests include 15 real training images (approximate crops recovered from the 
 | `python/predict.py` | Reference implementation used by the tests. |
 | `models/` | Original `.keras` and `.pkl` files from training. |
 | `tools/` | Scripts to convert new models and rebuild `config.json`. |
-| `make_pages.py` | Regenerates the six HTML pages. Edit text there, then run `python make_pages.py`. |
+| `make_pages.py` | Regenerates the site pages in `docs/` and the project pages in `project-material/`. Edit text there, then run `python make_pages.py`. |
+| `project-material/` | How it works, Results, Limitations, Next steps and Team pages, with the figures. They are for the slides and the project report and are not published with the site. Open them in a browser straight from the folder. |
+| `docs/js/report.js` | Builds the report (screen, print and PDF), the masked name and code, and the email text. |
+| `docs/js/share.js` | The "Send a soft copy" box: Gmail, other mail app, Share PDF, Download PDF. |
 
 ## Model set
 The site runs the final models: CNN v3 (no rotation) and the dual-input LSTM with its six engineered features. To rebuild them from the `.keras` and `.pkl` files in `models/final/`:
@@ -55,7 +58,7 @@ The old baseline files are still in `models/` for comparison.
 
 ## History and saved reports
 
-The Screening page can save a result (code, age, note, scores) and the History page lists, reopens, exports and deletes saved results. Each report can be downloaded as a PDF. Saving works in this browser straight away. For an online account with login, follow FIREBASE_SETUP.md (free Spark plan).
+The Screening page can save a result (code, optional name and sex, age, note, scores) and the History page lists, reopens, exports and deletes saved results. Each report can be downloaded as a PDF. Saving works in this browser straight away. For an online account with login, follow FIREBASE_SETUP.md (free Spark plan).
 
 
 ## Input checks on the Screening page
@@ -67,3 +70,16 @@ The CNN has three answers only (Normal, Reversal, Corrected), so it would score 
 - Low-confidence flag: letters where the CNN's top answer is below 60% are listed on the result page. This flag only informs. It was a weak signal on its own (AUROC about 0.78 on real letters against non-letters).
 - Eye-tracking recording check (core.js, eyeCheck): rejects files that cannot be a reading recording, and warns about unusual ones. All 70 ETDD70 T4 recordings pass. Tests: tests/test_eye_gate.py.
 - Tried and not used: Mahalanobis distance on the CNN features and an autoencoder, both fitted on synthetic letters. They did not separate real letters from non-letters.
+
+
+## Child details, masking and sending a report
+
+The Screening form takes an optional child name, a child code, age, sex and a note. Each report has a report number (it is worked out from the save time, so it never has to be stored) and a line for a reviewer to sign.
+
+Names and codes are masked the way a bank statement masks an account number: a name becomes `R*** K***` and the code `C-013` becomes `XXXX013`. The History list, the CSV export, the email text and the PDF made from the "Send a soft copy" box are masked unless the person turns that off. The report on the Screening page and the History page, and the Download PDF button next to it, show the full details.
+
+The site has no mail server, so it cannot send mail by itself. "Open in Gmail" and "Other mail app" open a message that is already written. "Share PDF" attaches the PDF on phones that can share files. On a computer the PDF has to be attached by hand. To send mail with the PDF attached automatically, a small server is needed (for example the Firebase "Trigger Email" extension, which needs the Blaze plan, or a service such as EmailJS).
+
+Name and sex are the only fields added to the saved record, and only when they are filled in. They must also be in the Firestore rules (`firestore.rules`), so publish those rules before saving a name.
+
+Tests for this: `tests/test_report_mask.py`, `tests/test_site.py`.

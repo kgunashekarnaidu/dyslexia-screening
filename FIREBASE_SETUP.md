@@ -27,6 +27,6 @@ The apiKey in this file is not a secret. Firebase web keys identify the project.
 
 The free plan allows far more than a class project needs (about 50,000 reads and 20,000 writes a day).
 
-A saved record holds the child code, age, note, scores and model set. It never holds pictures, eye-tracking files or file names. Use a code, not a name, in the code and note fields.
+A saved record holds the child code, age, note, scores and model set, and the child's name and sex if they were filled in. It never holds pictures, eye-tracking files or file names. The name is optional. Whenever `firestore.rules` changes (it did when name and sex were added), paste the new version into the Rules tab and click Publish again, before saving a name.
 
 To check the rules work: log in, save one screening, then open the Firestore Data tab. You should see users, then your user id, then screenings, with one document.

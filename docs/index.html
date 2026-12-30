@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Home | Dyslexia Risk Screening</title>
-<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<meta name="description" content="Screen a child for early signs of dyslexia from handwriting and eye movements, and send a report to a parent.">
 <link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#061B3D"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="css/style.css"></head>
 <body><main><div class="wrap">
 
 <section class="hero">
 <div>
-<h1>Early dyslexia risk screening from handwriting and eye movements</h1>
-<p class="lead">Two models look at the same problem from different sides. One reads a child's handwriting. The other reads how their eyes move across a text. A third layer combines the two scores.</p>
-<p class="row"><a class="btn" href="screening.html">Try the screening demo</a> <a class="btn ghost" href="how-it-works.html">See how it works</a></p>
+<h1>Check for early signs of dyslexia from handwriting and eye movements</h1>
+<p class="lead">Upload a child's handwritten letters and, if you have one, an eye-tracking recording. You get a clear report in about a minute, and you can email a copy to the child's parent or guardian.</p>
+<p class="row"><a class="btn" href="screening.html">Start a screening</a> <a class="btn ghost" href="history.html">Open saved reports</a></p>
 </div>
 <div>
 <div class="trace"><img src="assets/hero-trace.svg" alt="Fixation trace of one reader. Dots are fixations, lines show their order." width="560" height="300"></div>
@@ -18,23 +18,27 @@
 <figure><img src="assets/tile-reversal.png" alt="A reversed letter, white strokes on black"><figcaption>Reversal</figcaption></figure>
 <figure><img src="assets/tile-corrected.png" alt="A letter with corrected strokes, white strokes on black"><figcaption>Corrected</figcaption></figure>
 </div>
-<p class="tilenote">Top: where one reader's eyes went, from the public ETDD70 dataset. Bottom: letters from the handwriting dataset, enlarged. The model sees them at 32 by 32 pixels.</p>
+<p class="tilenote">Top: where one reader's eyes went across a text. Bottom: the three kinds of letter the handwriting check sorts into.</p>
 </div>
 </section>
-<div class="notice"><b>Research prototype.</b> This site shows the models from a final-year research project. It does not give a diagnosis and it is not a medical device.</div>
-<h2>What the project found</h2>
-<div class="stats">
-<div class="stat">88.4%<small>Handwriting CNN accuracy on 56,723 test images (mean of 12 runs, plus or minus 0.7%)</small></div>
-<div class="stat">79.0%<small>Eye-tracking LSTM accuracy when no child appears in both training and test folds (plus or minus 6.4%)</small></div>
-<div class="stat">93.0%<small>Fusion accuracy on simulated pairing. A feasibility test only, not a real-world figure</small></div>
+<div class="notice"><b>Screening aid.</b> This tool does not give a diagnosis and is not a medical device. It has not been clinically validated yet. If you are worried about a child's reading or writing, speak to a teacher first.</div>
+<h2>How a screening works</h2>
+<div class="grid g3">
+<div class="card"><h3>1. Add the child</h3><p>Enter the child's name (optional), a case code, age and sex. The code is what you use to find the child again later.</p></div>
+<div class="card"><h3>2. Upload</h3><p>Add photos of 10 to 20 handwritten letters, or an eye-tracking file, or both. Pictures that are not a single letter are left out and you are told why.</p></div>
+<div class="card"><h3>3. Get the report</h3><p>Read the result on screen, download the PDF, print it, or send it to a parent's email with the name and code hidden.</p></div>
 </div>
-<h2>Why two signals</h2>
-<p>Children with dyslexia often show more letter reversals and corrected strokes when they write, and longer, more variable fixations with more backward jumps when they read. Most tools use only one of these. This project tests whether combining them is practical.</p>
-<h2>Where to go next</h2>
-<div class="grid g2">
-<div class="card"><h3>Screening</h3><p>Upload a handwriting image and an eye-tracking file and see both scores. Everything runs in your browser.</p><a href="screening.html">Open the demo</a></div>
-<div class="card"><h3>Results and limits</h3><p>Every number in the paper, with the limits stated next to it.</p><a href="results.html">Results</a> or <a href="limitations.html">limitations</a></div>
-</div>
+<h2>What is in the report</h2>
+<ul>
+<li>A report number, the child's details, and the date.</li>
+<li>A handwriting score for each letter and an average, with a map of what the model looked at.</li>
+<li>An eye-tracking score and a plot of the reading path, if a recording was added.</li>
+<li>A combined score when both inputs are used.</li>
+<li>A plain-language result and a suggested next step, with a line for a teacher or professional to sign.</li>
+</ul>
+<h2>Your data</h2>
+<p>Pictures and eye-tracking files stay on your device. Only the summary you choose to save is kept, in your own private account. Names and codes are hidden in the History list and in any copy you email, unless you turn that off. <a href="privacy.html">Read the privacy page</a>.</p>
+<p class="row"><a class="btn" href="screening.html">Start a screening</a> <a class="btn ghost" href="consent.html">Print a consent sheet</a></p>
 
 </div></main>
 <script src="js/nav.js"></script><script src="js/i18n-data.js"></script><script src="js/i18n.js"></script>

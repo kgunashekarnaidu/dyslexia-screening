@@ -1,12 +1,33 @@
-"""Generates the six static pages in docs/. Run: python make_pages.py"""
-import os
-OUT = os.path.join(os.path.dirname(__file__), 'docs')
+"""Generates the pages of the site in docs/, and the project pages (how it works, results, limitations,
+next steps, team) in project-material/. Run: python make_pages.py
 
-def page(fn, title, body, scripts=''):
+The site is a product: Home, Screening and History, plus a consent sheet and a privacy page that the footer links to.
+The project pages are kept for the slides and the project report and are not published with the site."""
+import os, re, shutil
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ROOT, 'docs')
+PM = os.path.join(ROOT, 'project-material')
+PM_PAGES = ['how-it-works', 'results', 'limitations', 'next-steps', 'team']
+
+def page(fn, title, body, scripts='', project=False):
+    if project:
+        body = re.sub(r'href="(index|screening|history|consent|privacy)\.html"', r'href="../docs/\1.html"', body)
+        nav = '<p class="small pmnav"><b>Project material.</b> For the slides and the report. Not part of the live site. &nbsp; ' + ' &middot; '.join(
+            f'<a href="{n}.html">{n.replace("-", " ").capitalize()}</a>' for n in PM_PAGES) + '</p>'
+        html = f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} | Project material</title><link rel="stylesheet" href="../docs/css/style.css"></head>
+<body><main><div class="wrap">
+{nav}
+{body}
+</div></main></body></html>'''
+        os.makedirs(PM, exist_ok=True)
+        open(os.path.join(PM, fn), 'w', encoding='utf-8').write(html)
+        return
     html = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} | Dyslexia Risk Screening</title>
-<meta name="description" content="A research prototype that combines handwriting and eye-tracking models to estimate dyslexia risk.">
+<meta name="description" content="Screen a child for early signs of dyslexia from handwriting and eye movements, and send a report to a parent.">
 <link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#061B3D"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="css/style.css"></head>
 <body><main><div class="wrap">
 {body}
@@ -14,6 +35,9 @@ def page(fn, title, body, scripts=''):
 <script src="js/nav.js"></script><script src="js/i18n-data.js"></script><script src="js/i18n.js"></script>{scripts}
 </body></html>'''
     open(os.path.join(OUT, fn), 'w', encoding='utf-8').write(html)
+
+def ppage(fn, title, body):
+    page(fn, title, body, project=True)
 
 def fig(fn, cap, n):
     return f'<figure><img src="assets/{fn}" alt="{cap}" loading="lazy"><figcaption><b>Figure {n}.</b> {cap}</figcaption></figure>'
@@ -23,15 +47,15 @@ def table(head, rows, cap, num, ncols=()):
     tr = ''.join('<tr>' + ''.join(f'<td{" class=n" if i in ncols else ""}>{c}</td>' for i, c in enumerate(r)) + '</tr>' for r in rows)
     return f'<div class="tablewrap"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div><p class="tcap"><b>Table {num}.</b> {cap}</p>'
 
-NOTICE = '<div class="notice"><b>Research prototype.</b> This site shows the models from a final-year research project. It does not give a diagnosis and it is not a medical device.</div>'
+NOTICE = '<div class="notice"><b>Screening aid.</b> This tool does not give a diagnosis and is not a medical device. It has not been clinically validated yet. If you are worried about a child\'s reading or writing, speak to a teacher first.</div>'
 
 # ---------------- Home
 page('index.html', 'Home', f'''
 <section class="hero">
 <div>
-<h1>Early dyslexia risk screening from handwriting and eye movements</h1>
-<p class="lead">Two models look at the same problem from different sides. One reads a child's handwriting. The other reads how their eyes move across a text. A third layer combines the two scores.</p>
-<p class="row"><a class="btn" href="screening.html">Try the screening demo</a> <a class="btn ghost" href="how-it-works.html">See how it works</a></p>
+<h1>Check for early signs of dyslexia from handwriting and eye movements</h1>
+<p class="lead">Upload a child's handwritten letters and, if you have one, an eye-tracking recording. You get a clear report in about a minute, and you can email a copy to the child's parent or guardian.</p>
+<p class="row"><a class="btn" href="screening.html">Start a screening</a> <a class="btn ghost" href="history.html">Open saved reports</a></p>
 </div>
 <div>
 <div class="trace"><img src="assets/hero-trace.svg" alt="Fixation trace of one reader. Dots are fixations, lines show their order." width="560" height="300"></div>
@@ -40,34 +64,48 @@ page('index.html', 'Home', f'''
 <figure><img src="assets/tile-reversal.png" alt="A reversed letter, white strokes on black"><figcaption>Reversal</figcaption></figure>
 <figure><img src="assets/tile-corrected.png" alt="A letter with corrected strokes, white strokes on black"><figcaption>Corrected</figcaption></figure>
 </div>
-<p class="tilenote">Top: where one reader's eyes went, from the public ETDD70 dataset. Bottom: letters from the handwriting dataset, enlarged. The model sees them at 32 by 32 pixels.</p>
+<p class="tilenote">Top: where one reader's eyes went across a text. Bottom: the three kinds of letter the handwriting check sorts into.</p>
 </div>
 </section>
 {NOTICE}
-<h2>What the project found</h2>
-<div class="stats">
-<div class="stat">88.4%<small>Handwriting CNN accuracy on 56,723 test images (mean of 12 runs, plus or minus 0.7%)</small></div>
-<div class="stat">79.0%<small>Eye-tracking LSTM accuracy when no child appears in both training and test folds (plus or minus 6.4%)</small></div>
-<div class="stat">93.0%<small>Fusion accuracy on simulated pairing. A feasibility test only, not a real-world figure</small></div>
+<h2>How a screening works</h2>
+<div class="grid g3">
+<div class="card"><h3>1. Add the child</h3><p>Enter the child's name (optional), a case code, age and sex. The code is what you use to find the child again later.</p></div>
+<div class="card"><h3>2. Upload</h3><p>Add photos of 10 to 20 handwritten letters, or an eye-tracking file, or both. Pictures that are not a single letter are left out and you are told why.</p></div>
+<div class="card"><h3>3. Get the report</h3><p>Read the result on screen, download the PDF, print it, or send it to a parent's email with the name and code hidden.</p></div>
 </div>
-<h2>Why two signals</h2>
-<p>Children with dyslexia often show more letter reversals and corrected strokes when they write, and longer, more variable fixations with more backward jumps when they read. Most tools use only one of these. This project tests whether combining them is practical.</p>
-<h2>Where to go next</h2>
-<div class="grid g2">
-<div class="card"><h3>Screening</h3><p>Upload a handwriting image and an eye-tracking file and see both scores. Everything runs in your browser.</p><a href="screening.html">Open the demo</a></div>
-<div class="card"><h3>Results and limits</h3><p>Every number in the paper, with the limits stated next to it.</p><a href="results.html">Results</a> or <a href="limitations.html">limitations</a></div>
-</div>
+<h2>What is in the report</h2>
+<ul>
+<li>A report number, the child's details, and the date.</li>
+<li>A handwriting score for each letter and an average, with a map of what the model looked at.</li>
+<li>An eye-tracking score and a plot of the reading path, if a recording was added.</li>
+<li>A combined score when both inputs are used.</li>
+<li>A plain-language result and a suggested next step, with a line for a teacher or professional to sign.</li>
+</ul>
+<h2>Your data</h2>
+<p>Pictures and eye-tracking files stay on your device. Only the summary you choose to save is kept, in your own private account. Names and codes are hidden in the History list and in any copy you email, unless you turn that off. <a href="privacy.html">Read the privacy page</a>.</p>
+<p class="row"><a class="btn" href="screening.html">Start a screening</a> <a class="btn ghost" href="consent.html">Print a consent sheet</a></p>
 ''')
 
 # ---------------- Screening
 page('screening.html', 'Screening', f'''
-<h1>Screening demo</h1>
-<p class="lead">Upload one or both inputs. The models run inside your browser, so your files are not sent anywhere.</p>
+<h1>New screening</h1>
+<p class="lead">Add the child's details, upload the handwriting or the eye-tracking file, and run the check. The models run in your browser, so your files are not sent anywhere.</p>
 {NOTICE}
-<div id="baselinenote" class="notice" style="display:none"><b>Demo models.</b> This site currently loads the baseline model set. The Results page reports the final models.</div>
+<div id="baselinenote" class="notice" style="display:none"><b>Demo models.</b> This site currently loads the baseline model set instead of the final one.</div>
+<div class="panel">
+<h3>1. Child details</h3>
+<div class="fields5"><div><label for="childname">Child name (optional)</label><input id="childname" type="text" maxlength="60" autocomplete="off" placeholder="for example Ravi Kumar"></div>
+<div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" autocomplete="off" placeholder="for example C-014"></div>
+<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18"></div>
+<div><label for="childsex">Sex</label><select id="childsex"><option value="">Not stated</option><option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option></select></div>
+<div class="wide"><label for="childnote">Note (optional)</label><input id="childnote" type="text" maxlength="300" placeholder="for example: class 3, reads slowly"></div></div>
+<p class="small muted">Get a parent or guardian's permission first. <a href="consent.html">Print the consent sheet</a>. Nothing is stored unless you choose Save to history after the result. The name is optional, and it is hidden in the History list and in emailed copies.</p>
+<p class="small muted">Type the name in English letters so that it prints correctly in the PDF.</p>
+</div>
 <div class="grid g2">
 <div class="panel">
-<h3>1. Handwriting image</h3>
+<h3>2. Handwriting image</h3>
 <label for="imgfile">Written letters (PNG or JPG). Choose 10 to 20 for a steadier result.</label>
 <input id="imgfile" type="file" accept="image/*" multiple>
 <p class="small"><label for="polarity" style="font-weight:400">Colours</label>
@@ -81,7 +119,7 @@ page('screening.html', 'Screening', f'''
 <div id="previewbox" style="display:none"><p class="small muted">What the model sees (32 by 32 pixels)</p><div id="thumbs" class="thumbs"></div></div>
 </div>
 <div class="panel">
-<h3>2. Eye-tracking file</h3>
+<h3>3. Eye-tracking file</h3>
 <label for="csvfile">Fixation data (CSV)</label>
 <input id="csvfile" type="file" accept=".csv,text/csv">
 <p class="small muted">Needs these columns: <code>duration_ms, fix_x, fix_y, disp_x, disp_y</code>, one row per fixation, in time order, with at least 2 rows. Durations must be above zero.</p>
@@ -90,20 +128,13 @@ page('screening.html', 'Screening', f'''
 <p id="csverr" class="err small"></p>
 </div>
 </div>
-<div class="panel">
-<h3>3. Report details (optional)</h3>
-<div class="fields"><div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" placeholder="for example C-014"></div>
-<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18"></div>
-<div><label for="childnote">Note</label><input id="childnote" type="text" maxlength="300" placeholder="for example: class 3, reads slowly"></div></div>
-<p class="small muted">Use a code, not the child's name, and keep names out of the note. Nothing is stored unless you choose Save to history after the result. Otherwise the report exists only on this page until you print or download it.</p>
-</div>
 <p class="row"><button id="run" class="btn" disabled>Run the models</button> <span id="status" class="muted"></span></p>
 <p id="modelinfo" class="small muted"></p>
 <div id="results"></div>
-''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/scanpath.js"></script><script src="js/heatmap.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
+''', '<script src="vendor/ort.wasm.min.js"></script><script src="vendor/jspdf.umd.min.js"></script><script src="js/core.js"></script><script src="js/report.js"></script><script src="js/share.js"></script><script src="js/scanpath.js"></script><script src="js/heatmap.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/app.js"></script>')
 
 # ---------------- How it works
-page('how-it-works.html', 'How it works', f'''
+ppage('how-it-works.html', 'How it works', f'''
 <h1>How it works</h1>
 <p class="lead">Two separate models produce one score each. A small logistic regression layer combines them.</p>
 {fig('fig1-flowchart.png','Hybrid CNN-LSTM dyslexia prediction pipeline.',1)}
@@ -126,7 +157,7 @@ page('how-it-works.html', 'How it works', f'''
 ''')
 
 # ---------------- Results
-page('results.html', 'Results', f'''
+ppage('results.html', 'Results', f'''
 <h1>Results</h1>
 <p class="lead">All figures come from the project's own runs. Limits are stated next to the numbers they affect.</p>
 <h2>Handwriting branch</h2>
@@ -147,7 +178,7 @@ page('results.html', 'Results', f'''
 ''')
 
 # ---------------- Limitations
-page('limitations.html', 'Limitations', f'''
+ppage('limitations.html', 'Limitations', f'''
 <h1>Limitations</h1>
 <p class="lead">These are the main reasons the results should be read with care.</p>
 <div class="card"><h3>Simulated pairing inflates the fusion numbers</h3><p>The two datasets share no children. Fusion was trained and tested on pairs matched by class label, so label information leaks into the fusion layer. The 93 to 95% figures are a ceiling for feasibility, not a result. The headline results are the single-branch ones.</p></div>
@@ -162,7 +193,7 @@ page('limitations.html', 'Limitations', f'''
 ''')
 
 # ---------------- Next steps
-page('next-steps.html', 'What to do next', f'''
+ppage('next-steps.html', 'What to do next', f'''
 <h1>What to do next</h1>
 <p class="lead">A screening result is a starting point for a conversation. It is not an answer. This page explains what to do with each kind of result.</p>
 {NOTICE}
@@ -221,13 +252,13 @@ page('consent.html', 'Consent sheet', f'''
 <div class="notice noprint"><b>Template.</b> This sheet was written by the project team. Before it is used with real children, ask your project guide or your institution's ethics committee to approve the wording, and add the school's details.</div>
 <p class="noprint"><button class="btn" type="button" onclick="window.print()">Print this sheet</button></p>
 <h1>Information and consent sheet for parents and guardians</h1>
-<p>School or organisation: ______________________________ &nbsp; Date: ______________<br>Child code (used instead of the name on all records): ______________</p>
+<p>School or organisation: ______________________________ &nbsp; Date: ______________<br>Child's name (optional): ______________________________ &nbsp; Child code: ______________</p>
 <h2>What this is</h2>
-<p>We are students at Godavari Institute of Engineering and Technology, Rajahmundry, doing a final-year research project. It is a computer tool that looks at a child's handwriting of single letters and, if an eye tracker is available, at eye movements during reading. The tool is a research prototype. It does not diagnose dyslexia or any other condition, and it has not yet been tested for accuracy on real children.</p>
+<p>This is a computer tool, built by students at Godavari Institute of Engineering and Technology, Rajahmundry, that looks at a child's handwriting of single letters and, if an eye tracker is available, at eye movements during reading. It is a screening aid. It does not diagnose dyslexia or any other condition, and it has not yet been clinically validated on real children.</p>
 <h2>What would happen</h2>
 <p>Your child writes 10 to 20 letters, which are photographed or scanned. If an eye tracker is used, your child reads a short text while it records. It is presented as a writing activity, and your child can stop at any time.</p>
 <h2>What is kept</h2>
-<p>We keep a child code, the age, a short note and the scores. We do not keep the child's name, the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the researcher can open.</p>
+<p>We keep a child code, the age, the sex, a short note and the scores. If you give the child's name it is kept as well, and it is hidden in lists and in any copy of the report that is emailed. We do not keep the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the person running the screening can open. A copy of the report is emailed only if you ask for it, and only to the address you give.</p>
 <h2>What the result means</h2>
 <p>The result is not a diagnosis. If the tool flags something, we will suggest speaking to the class teacher and to a qualified professional. A low score does not mean that there is no difficulty.</p>
 <h2>Your choice</h2>
@@ -247,22 +278,51 @@ Signature: ______________________________ &nbsp; Date: ______________</p>
 # ---------------- History
 page('history.html', 'History', f'''
 <h1>History</h1>
-<p class="lead">Your saved screenings. Only the code, age, note and scores are kept. The pictures and the eye-tracking files are never saved.</p>
-{NOTICE}
+<p class="lead">Your saved screenings. Only the child details, note and scores are kept. The pictures and the eye-tracking files are never saved.</p>
 <div class="panel"><div id="histauth"></div></div>
 <div id="histtools" style="display:none">
-<div class="row"><div><label for="histfilter">Find a child code</label><input id="histfilter" type="text" style="width:200px"></div>
+<div class="row"><div><label for="histfilter">Find a name or code</label><input id="histfilter" type="text" style="width:200px"></div>
 <button class="btn ghost" id="histcsv" type="button">Export to spreadsheet (CSV)</button>
 <button class="btn ghost" id="histdelall" type="button">Delete everything</button></div>
+<label class="check small"><input type="checkbox" id="histshow"> <span>Show full names and codes (they are hidden by default, like an account number on a statement)</span></label>
 <p id="histmsg" class="small" role="status"></p>
 </div>
 <div id="trendbox"></div>
 <div id="histlist"></div>
 <div id="histview"></div>
-''', '<script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>')
+''', '<script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/share.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>')
+
+# ---------------- Privacy and about
+page('privacy.html', 'Privacy and about', f'''
+<h1>Privacy and about</h1>
+<h2>What stays on your device</h2>
+<p>The models run in your browser. The handwriting pictures and the eye-tracking files are never uploaded to any server, and they are never saved.</p>
+<h2>What is saved</h2>
+<ul>
+<li>Only if you choose Save to history: the child code, the name and sex if you entered them, the age, the note, the scores and the model set.</li>
+<li>If cloud login is on, this summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in this browser.</li>
+<li>The History list and any emailed copy hide the name and code by default. Only the last few characters of the code are shown, the way an account number is on a bank statement.</li>
+<li>You can delete one screening, or everything, on the History page.</li>
+</ul>
+<h2>Sending a report</h2>
+<p>The site has no mail server. When you use Open in Gmail or Other mail app, the site opens a message that is already written, and the email goes from your own account. The address you type is not stored. The PDF is made on your device and is not uploaded anywhere.</p>
+<h2>Other points</h2>
+<ul>
+<li>The site does not use tracking cookies or analytics.</li>
+<li>After the first visit the pages and models are kept on the device, so screening also works without internet, and the site can be installed from the browser menu. Saving needs internet, because the history is kept in your account.</li>
+<li>Do not use pictures or recordings of a child without permission from a parent or guardian.</li>
+<li><a href="consent.html">Print the consent sheet</a></li>
+<li>This is a screening aid. It does not give a diagnosis and it has not been clinically validated.</li>
+</ul>
+<h2>About</h2>
+<p>Built by Gunashekar Naidu Khandapu, Kotari Gopi and Vishnu Malireddy, Computer Science and Engineering (Data Science), Godavari Institute of Engineering and Technology, Rajahmundry, under Dr. Shrija Madhu, Dr. T. Jayananda Kumar and Ms. Y. Bindu Rajshri.</p>
+<p>Contact: <a href="mailto:gunashekarkhandapu@gmail.com">gunashekarkhandapu@gmail.com</a></p>
+<h2>Data and credits</h2>
+<ul><li>Handwriting: Isa et al. dyslexia handwriting dataset, published on Kaggle.</li><li>Eye tracking: ETDD70 (Dostalova et al., SISAP 2024), available on Zenodo.</li><li>In-browser inference: ONNX Runtime Web.</li><li>Fonts: Bricolage Grotesque and Source Serif 4, both under the SIL Open Font License.</li></ul>
+''')
 
 # ---------------- Team
-page('team.html', 'Team and privacy', f'''
+ppage('team.html', 'Team and privacy', f'''
 <h1>Team and privacy</h1>
 <h2>Authors</h2>
 <div class="grid g2">
@@ -275,5 +335,10 @@ page('team.html', 'Team and privacy', f'''
 <h2>Data and credits</h2>
 <ul><li>Handwriting: Isa et al. dyslexia handwriting dataset, published on Kaggle.</li><li>Eye tracking: ETDD70 (Dostalova et al., SISAP 2024), available on Zenodo.</li><li>In-browser inference: ONNX Runtime Web.</li><li>Fonts: Bricolage Grotesque and Source Serif 4, both under the SIL Open Font License.</li></ul>
 ''')
+# the figures that only the project pages use move with them
+os.makedirs(os.path.join(PM, 'assets'), exist_ok=True)
+for f in sorted(os.listdir(os.path.join(OUT, 'assets'))):
+    if f.startswith('fig'):
+        shutil.move(os.path.join(OUT, 'assets', f), os.path.join(PM, 'assets', f))
 print('pages written')
 import make_pwa; make_pwa.build()

@@ -5,7 +5,7 @@
      cloud  Firebase Authentication and Firestore (free Spark plan). Each user sees only
             their own records, enforced by the rules in firestore.rules.
 
-   Only the summary is stored: code, age, note, scores and the model set.
+   Only the summary is stored: code, optional name and sex, age, note, scores and the model set.
    Pictures and eye-tracking files are never stored. */
 (function (root) {
   'use strict';
@@ -20,12 +20,17 @@
 
   var FIELDS = ['code', 'age', 'notes', 'createdAt', 'model_version', 'pw', 'pr', 'fz', 'nLetters', 'flagged', 'nFixations', 'perLetter', 'which', 'verdict'];
 
+  // Name and sex are optional, and are added to a record only when they were filled in. A record without them keeps
+  // exactly the fields it always had, so saving still works if the Firestore rules have not been updated yet.
   // Keep only the known fields, and drop file names so no names leak into a saved record.
   function clean(rec) {
     var o = {};
     FIELDS.forEach(function (k) { o[k] = rec[k] === undefined ? null : rec[k]; });
     o.code = String(o.code || '').slice(0, 20);
     o.notes = String(o.notes || '').slice(0, 300);
+    var nm = String(rec.childName || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (nm) o.childName = nm;
+    if (['Female', 'Male', 'Other'].indexOf(rec.sex) >= 0) o.sex = rec.sex;
     o.perLetter = (rec.perLetter || []).slice(0, 60).map(function (r) { return { label: r.label, w: r.w }; });
     return o;
   }
@@ -134,17 +139,19 @@
     },
 
     // CSV for a spreadsheet. A cell that starts with = + - or @ is prefixed so Excel will not treat it as a formula.
-    toCsv: function (list) {
+    toCsv: function (list, mask) {
       function cell(v) {
         var s = v === null || v === undefined ? '' : String(v);
         if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
       }
       function p(x) { return x === null || x === undefined ? '' : (x * 100).toFixed(1); }
-      var head = ['date', 'child_code', 'age', 'note', 'handwriting_score_pct', 'eye_score_pct', 'combined_score_pct', 'letters', 'letters_flagged', 'fixations', 'model_set'];
+      var R = root.Report;
+      var head = ['date', 'child_name', 'child_code', 'sex', 'age', 'note', 'handwriting_score_pct', 'eye_score_pct', 'combined_score_pct', 'letters', 'letters_flagged', 'fixations', 'model_set'];
       var lines = [head.join(',')];
       list.forEach(function (r) {
-        lines.push([new Date(r.createdAt).toISOString().slice(0, 10), r.code, r.age, r.notes, p(r.pw), p(r.pr), p(r.fz), r.nLetters, r.flagged, r.nFixations, r.model_version].map(cell).join(','));
+        var nm = r.childName ? (mask && R ? R.maskName(r.childName) : r.childName) : '', cd = mask && R && r.code ? R.maskCode(r.code) : r.code;
+        lines.push([new Date(r.createdAt).toISOString().slice(0, 10), nm, cd, r.sex, r.age, r.notes, p(r.pw), p(r.pr), p(r.fz), r.nLetters, r.flagged, r.nFixations, r.model_version].map(cell).join(','));
       });
       return lines.join('\r\n') + '\r\n';
     },

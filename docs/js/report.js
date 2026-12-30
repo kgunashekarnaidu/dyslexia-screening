@@ -2,7 +2,7 @@
    The same record is used for a live result and for a saved one, so both look alike.
 
    Record fields:
-     code, age (number or null), notes, createdAt (ms), model_version,
+     code, childName (optional), sex (optional), age (number or null), notes, createdAt (ms), model_version,
      pw, pr, fz            writing, reading and combined scores (0 to 1, or null)
      nLetters, flagged     handwriting letters used, and how many scored 50% or more
      nFixations            fixations read from the eye-tracking file
@@ -12,7 +12,8 @@
 (function (root) {
   'use strict';
 
-  var NOTICE = 'Research prototype. These scores are not a diagnosis, and they cannot say whether a child has dyslexia. Only a qualified professional can assess that. If you have concerns about a child\'s reading or writing, speak to a teacher first.';
+  var NOTICE_BODY = 'This is not a diagnosis, and the scores cannot say whether a child has dyslexia. Only a qualified professional can assess that. If you have concerns about a child\'s reading or writing, speak to a teacher first.';
+  var NOTICE = 'Screening aid. ' + NOTICE_BODY;
   function ageNote(rec) {
     var a = rec && rec.age;
     return (isFinite(a) && a !== null && (a > 13 || a < 5)) ? 'The models were trained on data from young school-age children. A score for a child aged ' + a + ' is less reliable.' : '';
@@ -31,6 +32,40 @@
   // The PDF stays in English (its built-in fonts cannot draw Telugu or Hindi), so it asks for the English date.
   function dateStr(ms, forPdf) { return new Date(ms).toLocaleDateString(forPdf || !root.I18N ? undefined : root.I18N.locale(), { day: 'numeric', month: 'long', year: 'numeric' }); }
 
+  // ---------- identifiers, masked the way a bank statement does it: a fixed block of X, then only the last few characters.
+  function maskCode(code) {
+    var c = String(code || '').replace(/[^A-Za-z0-9]/g, '');
+    if (!c) return 'not given';
+    var keep = Math.min(3, c.length - 1);
+    return 'XXXX' + (keep ? c.slice(-keep) : '');
+  }
+  // Each word of the name keeps its first letter, so "Ravi Kumar" becomes "R*** K***". The length of the real name is not shown.
+  function maskName(name) {
+    var w = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return 'not given';
+    return w.map(function (x) { return x.charAt(0) + '***'; }).join(' ');
+  }
+  function shownName(rec, mask) { return rec.childName ? (mask ? maskName(rec.childName) : rec.childName) : 'not given'; }
+  function shownCode(rec, mask) { return rec.code ? (mask ? maskCode(rec.code) : rec.code) : 'not given'; }
+  // The report number comes from the save time, so the same screening always has the same number and nothing extra has to be stored.
+  function reportNo(rec) {
+    var d = new Date(rec.createdAt), p2 = function (n) { return ('0' + n).slice(-2); };
+    var tail = ('0000' + Math.floor(rec.createdAt / 1000).toString(36).toUpperCase()).slice(-4);
+    return 'DRS-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + tail;
+  }
+  function ageSex(rec) {
+    var a = (rec.age ? rec.age + ' years' : 'age not given');
+    return rec.sex ? a + ' / ' + rec.sex : a;
+  }
+  function mainScore(rec) { return rec.fz !== null && rec.fz !== undefined ? rec.fz : (rec.pw !== null && rec.pw !== undefined ? rec.pw : rec.pr); }
+  // What to do with the result, in two sentences. The wording follows the same bands as the headline.
+  function nextStep(rec) {
+    var m = mainScore(rec);
+    if (m >= LOW && m < HIGH) return 'Repeat the screening on another day with 10 to 20 clearly written letters, and a new eye-tracking recording if you have one. If you are still concerned, take the steps for a higher score.';
+    if (m >= 0.5) return 'Share this report with the class teacher or a school counsellor and ask about a full assessment by a qualified professional. Please do not tell the child or the family that the child has dyslexia.';
+    return 'No warning signs were found, which does not rule out dyslexia. If the child keeps struggling with reading or writing, speak to the teacher whatever the score says.';
+  }
+
   // Headline wording, kept in one place so the screen, the print view and the PDF agree.
   function summarise(pw, pr, fz) {
     var main = fz !== null ? fz : (pw !== null ? pw : pr);
@@ -48,13 +83,17 @@
   function html(rec, opts) {
     opts = opts || {};
     var out = '', n = rec.nLetters || 0, sm = summarise(rec.pw, rec.pr, rec.fz);
-    out += '<div class="card report"><h2>Screening report</h2><div class="meta">' +
-      '<span>Child code: <b>' + (rec.code ? esc(rec.code) : 'not given') + '</b></span>' +
-      '<span>Age: <b>' + (rec.age ? esc(rec.age) + ' years' : 'not given') + '</b></span>' +
-      '<span>Date: <b>' + dateStr(rec.createdAt) + '</b></span>' +
-      '<span>Model set: <b>' + esc(rec.model_version) + '</b></span></div>' +
+    var mk = !!opts.mask;
+    out += '<div class="card report"><div class="rephead"><h2>Screening report</h2><span class="small muted">Report no. <b>' + esc(reportNo(rec)) + '</b></span></div>' +
+      '<dl class="pat">' +
+      '<div><dt>Child name</dt><dd>' + esc(shownName(rec, mk)) + '</dd></div>' +
+      '<div><dt>Age / sex</dt><dd>' + esc(ageSex(rec)) + '</dd></div>' +
+      '<div><dt>Child code</dt><dd>' + esc(shownCode(rec, mk)) + '</dd></div>' +
+      '<div><dt>Date</dt><dd>' + dateStr(rec.createdAt) + '</dd></div>' +
+      '<div><dt>Model set</dt><dd>' + esc(rec.model_version) + '</dd></div></dl>' +
       (rec.notes ? '<p class="small"><b>Note:</b> ' + esc(rec.notes) + '</p>' : '') +
       '<div class="verdict">' + esc(sm.verdict) + '</div>' +
+      '<p class="small"><b>Suggested next step:</b> ' + esc(nextStep(rec)) + '</p>' +
       '<p class="small"><b>Validation status:</b> ' + esc(VALIDATION.replace('Validation status: ', '')) + '</p>' +
       (ageNote(rec) ? '<p class="small err">' + esc(ageNote(rec)) + '</p>' : '') + '</div>';
     if (rec.pw !== null && n) {
@@ -75,14 +114,15 @@
       out += '<div class="card"><h3>Combined score (fusion layer)</h3><div class="row"><span class="score">' + pc(rec.fz) + '</span>' + tag(rec.fz) + '</div>' +
         '<p class="small muted">' + esc(FUSION_NOTE) + '</p></div>';
     }
-    out += '<div class="notice"><b>Research prototype.</b> ' + esc(NOTICE.replace('Research prototype. ', '')) + '</div>';
+    out += '<div class="notice"><b>Screening aid.</b> ' + esc(NOTICE_BODY) + '</div>';
     return out;
   }
 
   // ---------- PDF (jsPDF is loaded from vendor/jspdf.umd.min.js)
   function latin(t) { return String(t).replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '?'); }
 
-  function buildPdf(rec) {
+  function buildPdf(rec, opts) {
+    opts = opts || {}; var mk = !!opts.mask;
     var J = (root.jspdf && root.jspdf.jsPDF) || (typeof require === 'function' ? require('jspdf').jsPDF : null);
     if (!J) throw new Error('The PDF library did not load. Use Print instead.');
     var doc = new J({ unit: 'mm', format: 'a4' });
@@ -99,15 +139,28 @@
     }
     function gap(h) { y += h; }
 
-    // title bar
+    // title bar with the report number, the way a lab report carries it
     doc.setFillColor.apply(doc, NAVY); doc.rect(0, 0, W, 14, 'F');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(255, 255, 255);
-    doc.text('Dyslexia Risk Screening: report', M, 9);
+    doc.text('Dyslexia Risk Screening', M, 9);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+    doc.text('Report no. ' + reportNo(rec), W - M, 9, { align: 'right' });
     y = 26;
     text('Screening report', 20, true, NAVY); gap(3);
 
-    text('Child code: ' + (rec.code || 'not given') + '     Age: ' + (rec.age ? rec.age + ' years' : 'not given'), 11, true); gap(1.5);
-    text('Date: ' + dateStr(rec.createdAt, true) + '     Model set: ' + rec.model_version, 11, false, GREY); gap(2);
+    // child details box: two columns of label and value
+    // The built-in PDF fonts cannot draw Telugu or Hindi letters, so a name typed in those scripts is not printed rather than printed as "?".
+    var pdfName = /[^\x20-\x7E\u00A0-\u00FF]/.test(rec.childName || '') ? 'In another script, see the screen' : shownName(rec, mk);
+    var det = [['Child name', pdfName], ['Age / sex', ageSex(rec)], ['Child code', shownCode(rec, mk)], ['Date', dateStr(rec.createdAt, true)], ['Model set', rec.model_version], ['Report no.', reportNo(rec)]];
+    var dh = Math.ceil(det.length / 2) * 11 + 5;
+    need(dh + 4);
+    doc.setFillColor(238, 242, 250); doc.rect(M, y, CW, dh, 'F');
+    det.forEach(function (d, i) {
+      var cx = M + 5 + (i % 2) * (CW / 2), cy = y + 7 + Math.floor(i / 2) * 11;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY); doc.text(latin(d[0]), cx, cy);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(0, 0, 0); doc.text(latin(String(d[1])).slice(0, 40), cx, cy + 5);
+    });
+    y += dh + 5;
     if (rec.notes) { text('Note: ' + rec.notes, 10.5, false); gap(2); }
 
     // verdict box
@@ -156,6 +209,8 @@
     }
     if (rec.fz !== null) { text(FUSION_NOTE, 9.5, false, GREY); gap(5); }
 
+    text('Suggested next step', 11, true, NAVY); gap(1);
+    text(nextStep(rec), 10); gap(4);
     text('Validation status', 11, true, NAVY); gap(1);
     text('Not yet clinically validated. ' + VALIDATION.replace('Validation status: not yet clinically validated. ', ''), 10); gap(2);
     if (ageNote(rec)) { text(ageNote(rec), 10, true, [163, 32, 15]); gap(2); }
@@ -168,23 +223,45 @@
     nl.forEach(function (l, i) { doc.text(l, M + 4, y + 6 + i * 4.6); });
     y += nh;
 
+    // sign-off line, so a teacher or professional who reviews the report can sign it
+    gap(12); need(22);
+    doc.setDrawColor(120, 120, 120); doc.setLineWidth(0.3);
+    doc.line(M, y + 8, M + 82, y + 8); doc.line(M + 96, y + 8, M + CW, y + 8);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY);
+    doc.text('Reviewed by (teacher, counsellor or professional)', M, y + 12.5); doc.text('Date', M + 96, y + 12.5);
+    y += 14;
+
     // footer on every page
     var pages = doc.getNumberOfPages();
     for (var p = 1; p <= pages; p++) {
       doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY);
-      doc.text('Dyslexia Risk Screening, research prototype. Not a medical device and not a diagnosis.', M, H - 10);
+      doc.text('Dyslexia Risk Screening, ' + reportNo(rec) + '. Screening aid, not a medical device and not a diagnosis.', M, H - 10);
       doc.text('Page ' + p + ' of ' + pages, W - M, H - 10, { align: 'right' });
     }
     return doc;
   }
 
-  function fileName(rec) {
+  function fileName(rec, opts) {
     var d = new Date(rec.createdAt), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    var code = (rec.code || 'no-code').replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 20);
+    var code = String((opts && opts.mask) ? maskCode(rec.code) : (rec.code || 'no-code')).replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 20);
     return 'screening-report-' + code + '-' + iso + '.pdf';
   }
-  function downloadPdf(rec) { buildPdf(rec).save(fileName(rec)); }
+  function downloadPdf(rec, opts) { buildPdf(rec, opts).save(fileName(rec, opts)); }
+  function pdfBlob(rec, opts) { return buildPdf(rec, opts).output('blob'); }
 
-  var api = { html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, fileName: fileName, pc: pc, esc: esc };
+  // Plain-text version for the body of an email. It carries the headline and the three scores, and nothing else.
+  function summaryText(rec, opts) {
+    var mk = !!(opts && opts.mask), sm = summarise(rec.pw, rec.pr, rec.fz), L = [];
+    L.push('Dyslexia Risk Screening report', 'Report no.: ' + reportNo(rec), '');
+    L.push('Child: ' + shownName(rec, mk), 'Child code: ' + shownCode(rec, mk), 'Age / sex: ' + ageSex(rec), 'Date: ' + dateStr(rec.createdAt, true), '');
+    L.push('Result: ' + sm.verdict, '');
+    if (rec.pw !== null && rec.pw !== undefined) L.push('Handwriting score: ' + pc(rec.pw));
+    if (rec.pr !== null && rec.pr !== undefined) L.push('Eye-tracking score: ' + pc(rec.pr));
+    if (rec.fz !== null && rec.fz !== undefined) L.push('Combined score: ' + pc(rec.fz));
+    L.push('', 'Suggested next step: ' + nextStep(rec), '', NOTICE);
+    return L.join('\n');
+  }
+
+  var api = { html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Report = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,9 +6,11 @@ service cloud.firestore {
     match /users/{uid}/screenings/{id} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['code','age','notes','createdAt','model_version','pw','pr','fz','nLetters','flagged','nFixations','perLetter','which','verdict'])
+        && request.resource.data.keys().hasOnly(['code','age','notes','createdAt','model_version','pw','pr','fz','nLetters','flagged','nFixations','perLetter','which','verdict','childName','sex'])
         && request.resource.data.code is string && request.resource.data.code.size() <= 20
         && (request.resource.data.notes == null || (request.resource.data.notes is string && request.resource.data.notes.size() <= 300))
+        && (!('childName' in request.resource.data) || (request.resource.data.childName is string && request.resource.data.childName.size() <= 60))
+        && (!('sex' in request.resource.data) || request.resource.data.sex in ['Female','Male','Other'])
         && request.resource.data.perLetter is list && request.resource.data.perLetter.size() <= 60;
       allow update: if false;
     }

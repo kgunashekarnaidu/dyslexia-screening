@@ -8,14 +8,14 @@
   function pct(x) { return x === null || x === undefined ? '-' : (x * 100).toFixed(1) + '%'; }
 
   function draw() {
-    var f = $('histfilter').value.trim().toLowerCase();
-    var list = rows.filter(function (r) { return !f || String(r.code || '').toLowerCase().indexOf(f) >= 0; });
+    var f = $('histfilter').value.trim().toLowerCase(), mk = !$('histshow').checked;
+    var list = rows.filter(function (r) { return !f || String(r.code || '').toLowerCase().indexOf(f) >= 0 || String(r.childName || '').toLowerCase().indexOf(f) >= 0; });
     if (!rows.length) { $('histlist').innerHTML = '<p class="muted">Nothing saved yet. Run a screening, then choose Save to history.</p>'; return; }
-    if (!list.length) { $('histlist').innerHTML = '<p class="muted">No saved screening matches that code.</p>'; return; }
-    var h = '<div class="tablewrap"><table class="hist"><thead><tr><th>Date</th><th>Code</th><th>Age</th><th>Writing</th><th>Eye</th><th>Combined</th><th>Note</th><th></th></tr></thead><tbody>';
+    if (!list.length) { $('histlist').innerHTML = '<p class="muted">No saved screening matches that name or code.</p>'; return; }
+    var h = '<div class="tablewrap"><table class="hist"><thead><tr><th>Date</th><th>Child</th><th>Code</th><th>Age</th><th>Writing</th><th>Eye</th><th>Combined</th><th>Note</th><th></th></tr></thead><tbody>';
     list.forEach(function (r) {
       var d = new Date(r.createdAt);
-      h += '<tr><td>' + esc(d.toISOString().slice(0, 10)) + '</td><td>' + esc(r.code || '-') + '</td><td>' + esc(r.age === null || r.age === undefined ? '-' : r.age) + '</td>' +
+      h += '<tr><td>' + esc(d.toISOString().slice(0, 10)) + '</td><td>' + esc(r.childName ? (mk ? Report.maskName(r.childName) : r.childName) : '-') + '</td><td>' + esc(r.code ? (mk ? Report.maskCode(r.code) : r.code) : '-') + '</td><td>' + esc(r.age === null || r.age === undefined ? '-' : r.age) + '</td>' +
         '<td>' + pct(r.pw) + '</td><td>' + pct(r.pr) + '</td><td>' + pct(r.fz) + '</td><td>' + esc(r.notes || '') + '</td>' +
         '<td class="acts"><button class="btn ghost sm" data-view="' + esc(r.id) + '" type="button">Open</button> <button class="btn ghost sm" data-del="' + esc(r.id) + '" type="button">Delete</button></td></tr>';
     });
@@ -75,7 +75,8 @@
   function open(id) {
     var r = find(id); if (!r) return;
     $('histview').innerHTML = '<hr class="noprint">' + Report.html(r) +
-      '<p class="noprint row"><button class="btn" id="hv-pdf" type="button">Download PDF</button> <button class="btn ghost" id="hv-print" type="button">Print</button> <button class="btn ghost" id="hv-close" type="button">Close</button> <span id="hv-msg" class="small err"></span></p>';
+      '<p class="noprint row"><button class="btn" id="hv-pdf" type="button">Download PDF</button> <button class="btn ghost" id="hv-print" type="button">Print</button> <button class="btn ghost" id="hv-close" type="button">Close</button> <span id="hv-msg" class="small err"></span></p>' + Share.html('hs');
+    Share.wire('hs', function () { return r; });
     $('hv-pdf').addEventListener('click', function () { try { Report.downloadPdf(r); } catch (e) { $('hv-msg').textContent = e.message; } });
     $('hv-print').addEventListener('click', function () { window.print(); });
     $('hv-close').addEventListener('click', function () { $('histview').innerHTML = ''; });
@@ -85,6 +86,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     Store.mountAuth($('histauth'), load);
     $('histfilter').addEventListener('input', draw);
+    $('histshow').addEventListener('change', draw);
     $('histlist').addEventListener('click', async function (ev) {
       var v = ev.target.getAttribute('data-view'), d = ev.target.getAttribute('data-del');
       if (v) open(v);
@@ -93,7 +95,7 @@
       }
     });
     $('histcsv').addEventListener('click', function () {
-      var blob = new Blob(['\ufeff' + Store.toCsv(rows)], { type: 'text/csv;charset=utf-8' });
+      var blob = new Blob(['\ufeff' + Store.toCsv(rows, !$('histshow').checked)], { type: 'text/csv;charset=utf-8' });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'screenings.csv';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     });
