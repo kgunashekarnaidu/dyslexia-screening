@@ -43,7 +43,7 @@
   function maskName(name) {
     var w = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!w.length) return 'not given';
-    return w.map(function (x) { return x.charAt(0) + '***'; }).join(' ');
+    return w.map(function (x) { return Array.from(x)[0] + '***'; }).join(' ');
   }
   function shownName(rec, mask) { return rec.childName ? (mask ? maskName(rec.childName) : rec.childName) : 'not given'; }
   function shownCode(rec, mask) { return rec.code ? (mask ? maskCode(rec.code) : rec.code) : 'not given'; }
@@ -91,7 +91,7 @@
       '<div><dt>Child code</dt><dd>' + esc(shownCode(rec, mk)) + '</dd></div>' +
       '<div><dt>Date</dt><dd>' + dateStr(rec.createdAt) + '</dd></div>' +
       '<div><dt>Model set</dt><dd>' + esc(rec.model_version) + '</dd></div></dl>' +
-      (rec.notes ? '<p class="small"><b>Note:</b> ' + esc(rec.notes) + '</p>' : '') +
+      (rec.notes && !mk ? '<p class="small"><b>Note:</b> ' + esc(rec.notes) + '</p>' : '') +
       '<div class="verdict">' + esc(sm.verdict) + '</div>' +
       '<p class="small"><b>Suggested next step:</b> ' + esc(nextStep(rec)) + '</p>' +
       '<p class="small"><b>Validation status:</b> ' + esc(VALIDATION.replace('Validation status: ', '')) + '</p>' +
@@ -161,7 +161,8 @@
       doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(0, 0, 0); doc.text(latin(String(d[1])).slice(0, 40), cx, cy + 5);
     });
     y += dh + 5;
-    if (rec.notes) { text('Note: ' + rec.notes, 10.5, false); gap(2); }
+    // A free-text note can hold a name or a school, so a masked copy leaves it out.
+    if (rec.notes && !mk) { text('Note: ' + rec.notes, 10.5, false); gap(2); }
 
     // verdict box
     doc.setFont('helvetica', 'bold'); doc.setFontSize(12);

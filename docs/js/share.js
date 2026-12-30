@@ -11,7 +11,7 @@
     return '<div class="card noprint sharebox" id="' + pre + '-box"><h3>Send a soft copy</h3>' +
       '<p class="small muted">Type the parent or guardian\'s email. The address is used only to open your mail app and is not stored.</p>' +
       '<div class="sharefields"><div><label for="' + pre + '-email">Email address</label><input id="' + pre + '-email" type="email" autocomplete="off" placeholder="parent@example.com"></div></div>' +
-      '<label class="check small"><input type="checkbox" id="' + pre + '-mask" checked> <span>Hide the child\'s name and code in the copy (recommended)</span></label>' +
+      '<label class="check small"><input type="checkbox" id="' + pre + '-mask" checked> <span>Hide the child\'s name, code and note in the copy (recommended)</span></label>' +
       '<p class="row"><button class="btn" type="button" id="' + pre + '-gmail">Open in Gmail</button> <button class="btn ghost" type="button" id="' + pre + '-mailto">Other mail app</button> ' +
       '<button class="btn ghost" type="button" id="' + pre + '-share" style="display:none">Share PDF</button> <button class="btn ghost" type="button" id="' + pre + '-pdf">Download PDF</button></p>' +
       '<p class="small muted">Gmail and the mail app open a message with the result already written, but your browser cannot attach the PDF to it. Download the PDF and attach it, or use Share PDF on a phone, which attaches it for you.</p>' +
@@ -27,7 +27,7 @@
       var rec = getRec(), em = $('email').value.trim();
       if (!EMAIL.test(em)) { msg('Type a valid email address first.', true); $('email').focus(); return null; }
       var o = opts();
-      return { to: em, su: 'Screening report ' + Report.reportNo(rec) + ' for ' + (rec.childName ? (o.mask ? Report.maskName(rec.childName) : rec.childName) : (rec.code ? (o.mask ? Report.maskCode(rec.code) : rec.code) : 'your child')), body: Report.summaryText(rec, o) + '\n\nThe full PDF report is attached.' };
+      return { to: em, su: 'Screening report ' + Report.reportNo(rec) + ' for ' + (rec.childName ? (o.mask ? Report.maskName(rec.childName) : rec.childName) : (rec.code ? (o.mask ? Report.maskCode(rec.code) : rec.code) : 'your child')), body: Report.summaryText(rec, o) + '\n\nA PDF copy of this report should be attached to this email. If it is missing, please ask the sender to send it again.' };
     }
     $('gmail').addEventListener('click', function () {
       var c = compose(); if (!c) return;

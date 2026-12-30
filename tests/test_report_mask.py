@@ -31,3 +31,8 @@ def test_next_step_follows_the_bands():
     s = dump()['steps']
     assert 'Repeat the screening' in s[2] and 'No warning signs' in s[0] and 'class teacher' in s[3]
     assert 'class teacher' in s[1] or 'Repeat' in s[1]
+
+def test_note_is_left_out_of_masked_copy():
+    d = dump()
+    assert 'Class 4B' not in d['masked_html'] and 'Class 4B' not in d['masked_text']
+    assert 'Class 4B' in d['full_html']
