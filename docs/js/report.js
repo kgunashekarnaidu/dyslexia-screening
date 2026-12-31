@@ -30,7 +30,17 @@
     return p >= 0.5 ? '<span class="tag hi">Score above 50%</span>' : '<span class="tag lo">Score below 50%</span>';
   }
   // The PDF stays in English (its built-in fonts cannot draw Telugu or Hindi), so it asks for the English date.
-  function dateStr(ms, forPdf) { return new Date(ms).toLocaleDateString(forPdf || !root.I18N ? undefined : root.I18N.locale(), { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function loc(forPdf) { return forPdf ? 'en-GB' : (root.I18N ? root.I18N.locale() : undefined); }
+  function dateStr(ms, forPdf) { return new Date(ms).toLocaleDateString(loc(forPdf), { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function timeStr(ms, forPdf) { return new Date(ms).toLocaleTimeString(loc(forPdf), { hour: 'numeric', minute: '2-digit', hour12: true }); }
+  function stampStr(ms, forPdf) { return dateStr(ms, forPdf) + ', ' + timeStr(ms, forPdf); }
+  // Plain local date and time, for tables and files: 2026-12-31 and 12:07 (24 hour clock, the clock of the device that saved it).
+  function p2(n) { return ('0' + n).slice(-2); }
+  function localDate(ms) { var d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function localTime(ms) { var d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+  // Who ran the screening: the name typed on the Screening page, else the login email. The organisation is optional.
+  function screener(rec) { return rec.screenerName || rec.screenedBy || 'not given'; }
+  function orgOf(rec) { return rec.organisation || 'not given'; }
 
   // ---------- identifiers, masked the way a bank statement does it: a fixed block of X, then only the last few characters.
   function maskCode(code) {
@@ -49,7 +59,7 @@
   function shownCode(rec, mask) { return rec.code ? (mask ? maskCode(rec.code) : rec.code) : 'not given'; }
   // The report number comes from the save time, so the same screening always has the same number and nothing extra has to be stored.
   function reportNo(rec) {
-    var d = new Date(rec.createdAt), p2 = function (n) { return ('0' + n).slice(-2); };
+    var d = new Date(rec.createdAt);
     var tail = ('0000' + Math.floor(rec.createdAt / 1000).toString(36).toUpperCase()).slice(-4);
     return 'DRS-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + tail;
   }
@@ -89,7 +99,9 @@
       '<div><dt>Child name</dt><dd>' + esc(shownName(rec, mk)) + '</dd></div>' +
       '<div><dt>Age / sex</dt><dd>' + esc(ageSex(rec)) + '</dd></div>' +
       '<div><dt>Child code</dt><dd>' + esc(shownCode(rec, mk)) + '</dd></div>' +
-      '<div><dt>Date</dt><dd>' + dateStr(rec.createdAt) + '</dd></div>' +
+      '<div><dt>Date and time</dt><dd>' + esc(stampStr(rec.createdAt)) + '</dd></div>' +
+      '<div><dt>Screened by</dt><dd>' + esc(screener(rec)) + '</dd></div>' +
+      '<div><dt>Organisation</dt><dd>' + esc(orgOf(rec)) + '</dd></div>' +
       '<div><dt>Model set</dt><dd>' + esc(rec.model_version) + '</dd></div></dl>' +
       (rec.notes && !mk ? '<p class="small"><b>Note:</b> ' + esc(rec.notes) + '</p>' : '') +
       '<div class="verdict">' + esc(sm.verdict) + '</div>' +
@@ -150,8 +162,9 @@
 
     // child details box: two columns of label and value
     // The built-in PDF fonts cannot draw Telugu or Hindi letters, so a name typed in those scripts is not printed rather than printed as "?".
+    function pdfSafe(t) { return /[^\x20-\x7E\u00A0-\u00FF]/.test(t || '') ? 'In another script, see the screen' : t; }
     var pdfName = /[^\x20-\x7E\u00A0-\u00FF]/.test(rec.childName || '') ? 'In another script, see the screen' : shownName(rec, mk);
-    var det = [['Child name', pdfName], ['Age / sex', ageSex(rec)], ['Child code', shownCode(rec, mk)], ['Date', dateStr(rec.createdAt, true)], ['Model set', rec.model_version], ['Report no.', reportNo(rec)]];
+    var det = [['Child name', pdfName], ['Age / sex', ageSex(rec)], ['Child code', shownCode(rec, mk)], ['Date and time', stampStr(rec.createdAt, true)], ['Screened by', pdfSafe(screener(rec))], ['Organisation', pdfSafe(orgOf(rec))], ['Model set', rec.model_version], ['Report no.', reportNo(rec)]];
     var dh = Math.ceil(det.length / 2) * 11 + 5;
     need(dh + 4);
     doc.setFillColor(238, 242, 250); doc.rect(M, y, CW, dh, 'F');
@@ -243,7 +256,7 @@
   }
 
   function fileName(rec, opts) {
-    var d = new Date(rec.createdAt), iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var iso = localDate(rec.createdAt);
     var code = String((opts && opts.mask) ? maskCode(rec.code) : (rec.code || 'no-code')).replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 20);
     return 'screening-report-' + code + '-' + iso + '.pdf';
   }
@@ -254,7 +267,7 @@
   function summaryText(rec, opts) {
     var mk = !!(opts && opts.mask), sm = summarise(rec.pw, rec.pr, rec.fz), L = [];
     L.push('Dyslexia Risk Screening report', 'Report no.: ' + reportNo(rec), '');
-    L.push('Child: ' + shownName(rec, mk), 'Child code: ' + shownCode(rec, mk), 'Age / sex: ' + ageSex(rec), 'Date: ' + dateStr(rec.createdAt, true), '');
+    L.push('Child: ' + shownName(rec, mk), 'Child code: ' + shownCode(rec, mk), 'Age / sex: ' + ageSex(rec), 'Date and time: ' + stampStr(rec.createdAt, true), 'Screened by: ' + screener(rec) + (rec.organisation ? ', ' + rec.organisation : ''), '');
     L.push('Result: ' + sm.verdict, '');
     if (rec.pw !== null && rec.pw !== undefined) L.push('Handwriting score: ' + pc(rec.pw));
     if (rec.pr !== null && rec.pr !== undefined) L.push('Eye-tracking score: ' + pc(rec.pr));
@@ -263,6 +276,6 @@
     return L.join('\n');
   }
 
-  var api = { html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
+  var api = { html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, localDate: localDate, localTime: localTime, stampStr: stampStr, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Report = api;
 })(typeof window !== 'undefined' ? window : globalThis);

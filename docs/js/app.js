@@ -185,6 +185,8 @@
       var sm = Report.summarise(pw, pr, fz), ageN = parseInt($('childage').value, 10);
       lastRec = {
         code: $('childcode').value.trim(), childName: $('childname').value.replace(/\s+/g, ' ').trim().slice(0, 60), sex: $('childsex').value, age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
+        screenerName: $('screener').value.replace(/\s+/g, ' ').trim().slice(0, 60), organisation: $('org').value.replace(/\s+/g, ' ').trim().slice(0, 80),
+        screenedBy: (Store.mode() === 'cloud' && Store.user() && Store.user().email) ? Store.user().email : null,
         createdAt: Date.now(), model_version: cfg.model_version, pw: pw, pr: pr, fz: fz,
         nLetters: perLetter.length, flagged: flagged, nFixations: seqRows ? seqRows.length : null,
         perLetter: perLetter, which: sm.which, verdict: sm.verdict
@@ -264,7 +266,7 @@
         if (same.length) {
           var last = same.reduce(function (a, b) { return a.createdAt > b.createdAt ? a : b; });
           m.textContent = '';
-          $('dupbox').innerHTML = '<p><b>The code ' + esc(lastRec.code) + ' is already in your history</b> (' + same.length + ' saved, the latest on ' + esc(new Date(last.createdAt).toISOString().slice(0, 10)) + '). Is this a follow-up screening of the same child?</p>' +
+          $('dupbox').innerHTML = '<p><b>The code ' + esc(lastRec.code) + ' is already in your history</b> (' + same.length + ' saved, the latest on ' + esc(Report.localDate(last.createdAt)) + '). Is this a follow-up screening of the same child?</p>' +
             '<p class="row"><button class="btn" id="dupyes" type="button">Yes, same child. Save as a follow-up</button> <button class="btn ghost" id="dupno" type="button">No, I will use a different code</button></p>';
           $('dupyes').addEventListener('click', doSave);
           $('dupno').addEventListener('click', function () {
@@ -283,7 +285,15 @@
     $('csvfile').addEventListener('change', onCsv);
     $('polarity').addEventListener('change', function () { clearResults(); refreshPreview(); });
     $('overridepic').addEventListener('change', function () { clearResults(); refreshPreview(); updateRun(); });
-    ['childcode', 'childname', 'childsex', 'childage', 'childnote'].forEach(function (id) { $(id).addEventListener('input', clearResults); $(id).addEventListener('change', clearResults); });
+    ['childcode', 'childname', 'childsex', 'childage', 'childnote', 'screener', 'org'].forEach(function (id) { $(id).addEventListener('input', clearResults); $(id).addEventListener('change', clearResults); });
+    // The screener's name and organisation are remembered on this device, so they are typed once.
+    try {
+      var me = JSON.parse(localStorage.getItem('dyslexia_screener_v1') || '{}');
+      if (me.n) $('screener').value = me.n;
+      if (me.o) $('org').value = me.o;
+      var keep = function () { try { localStorage.setItem('dyslexia_screener_v1', JSON.stringify({ n: $('screener').value.trim(), o: $('org').value.trim() })); } catch (e) { /* storage is off */ } };
+      $('screener').addEventListener('change', keep); $('org').addEventListener('change', keep);
+    } catch (e) { /* storage is off */ }
     $('run').addEventListener('click', run);
     loadConfig().catch(function () {});
     updateRun();

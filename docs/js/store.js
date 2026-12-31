@@ -31,6 +31,12 @@
     var nm = String(rec.childName || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     if (nm) o.childName = nm;
     if (['Female', 'Male', 'Other'].indexOf(rec.sex) >= 0) o.sex = rec.sex;
+    // Who ran the screening. The login email comes from the signed-in account, never from the form, and the Firestore rules check it too.
+    var sn = String(rec.screenerName || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (sn) o.screenerName = sn;
+    var og = String(rec.organisation || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (og) o.organisation = og;
+    if (cloud && user && user.email) o.screenedBy = String(user.email).slice(0, 100);
     o.perLetter = (rec.perLetter || []).slice(0, 60).map(function (r) { return { label: r.label, w: r.w }; });
     return o;
   }
@@ -147,11 +153,11 @@
       }
       function p(x) { return x === null || x === undefined ? '' : (x * 100).toFixed(1); }
       var R = root.Report;
-      var head = ['date', 'child_name', 'child_code', 'sex', 'age', 'note', 'handwriting_score_pct', 'eye_score_pct', 'combined_score_pct', 'letters', 'letters_flagged', 'fixations', 'model_set'];
+      var head = ['date', 'time', 'screened_by', 'screener_name', 'organisation', 'child_name', 'child_code', 'sex', 'age', 'note', 'handwriting_score_pct', 'eye_score_pct', 'combined_score_pct', 'letters', 'letters_flagged', 'fixations', 'model_set'];
       var lines = [head.join(',')];
       list.forEach(function (r) {
         var nm = r.childName ? (mask && R ? R.maskName(r.childName) : r.childName) : '', cd = mask && R && r.code ? R.maskCode(r.code) : r.code;
-        lines.push([new Date(r.createdAt).toISOString().slice(0, 10), nm, cd, r.sex, r.age, r.notes, p(r.pw), p(r.pr), p(r.fz), r.nLetters, r.flagged, r.nFixations, r.model_version].map(cell).join(','));
+        lines.push([R.localDate(r.createdAt), R.localTime(r.createdAt), r.screenedBy, r.screenerName, r.organisation, nm, cd, r.sex, r.age, r.notes, p(r.pw), p(r.pr), p(r.fz), r.nLetters, r.flagged, r.nFixations, r.model_version].map(cell).join(','));
       });
       return lines.join('\r\n') + '\r\n';
     },

@@ -206,3 +206,8 @@ footer.site .footlinks{display:flex;gap:20px;flex-wrap:wrap;margin:0 0 10px}
 footer.site .footlinks a{color:inherit;text-decoration:underline}
 .pmnav{background:#eef2fa;border:1px solid #d9e0ec;border-radius:8px;padding:10px 14px;margin:16px 0}
 @media print{.sharebox,.footlinks{display:none}dl.pat{break-inside:avoid}}
+
+.fields2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:end;margin-top:14px}
+.fields2 input{width:100%}
+.fields2+p{margin-top:12px}
+@media(max-width:760px){.fields2{grid-template-columns:1fr}}
