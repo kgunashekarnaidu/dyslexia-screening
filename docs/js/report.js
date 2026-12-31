@@ -108,10 +108,10 @@
     return qi.yes + ' of ' + qi.ans + ' answered questions were yes. ' + w;
   }
   // Risk band used by the class view. It follows the same 40% and 60% lines as the report.
-  function band(rec) { var m = mainScore(rec); return m >= HIGH ? 'high' : (m >= LOW ? 'mid' : 'low'); }
+  function band(rec) { var m = mainScore(rec); return m >= HIGH ? 'high' : ((m >= LOW || isSplit(rec)) ? 'mid' : 'low'); }
   // Re-screen date: 3 months after a result that is uncertain or above, 6 months after a result below the uncertain zone.
   function followUp(rec) {
-    var months = mainScore(rec) >= LOW ? 3 : 6, d = new Date(rec.createdAt), day = d.getDate();
+    var months = (mainScore(rec) >= LOW || isSplit(rec)) ? 3 : 6, d = new Date(rec.createdAt), day = d.getDate();
     d.setDate(1); d.setMonth(d.getMonth() + months);
     d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
     return { months: months, ms: d.getTime(), ymd: localDate(d.getTime()) };
@@ -147,13 +147,18 @@
   }
   function followWire(id, getRec) { var b = document.getElementById(id + '-ics'); if (b) b.addEventListener('click', function () { downloadIcs(getRec()); }); }
 
+  // The writing and the eye-tracking scores can point in opposite directions: one at 60% or above and the other below 40%.
+  // The combined score then lands in the middle or below, which would read as an all-clear, so such a result is treated as uncertain.
+  function split(pw, pr) { return pw !== null && pw !== undefined && pr !== null && pr !== undefined && Math.max(pw, pr) >= HIGH && Math.min(pw, pr) < LOW; }
+  function isSplit(rec) { return split(rec.pw, rec.pr) && mainScore(rec) < HIGH; }
   // What to do with the result, in two sentences. The wording follows the same bands as the headline.
   function nextStep(rec) {
     var m = mainScore(rec), qi = quizInfo(rec), base;
-    if (m >= LOW && m < HIGH) base = 'Repeat the screening on another day with 10 to 20 clearly written letters, and a new eye-tracking recording if you have one. If you are still concerned, take the steps for a higher score.';
+    if (isSplit(rec)) base = 'The handwriting and eye-tracking scores point in opposite directions, so treat this result as uncertain. Repeat the screening on another day with 10 to 20 clearly written letters and a new eye-tracking recording, and speak to the class teacher if you are concerned.';
+    else if (m >= LOW && m < HIGH) base = 'Repeat the screening on another day with 10 to 20 clearly written letters, and a new eye-tracking recording if you have one. If you are still concerned, take the steps for a higher score.';
     else if (m >= 0.5) base = 'Share this report with the class teacher or a school counsellor and ask about a full assessment by a qualified professional. Please do not tell the child or the family that the child has dyslexia.';
     else base = 'No warning signs were found, which does not rule out dyslexia. If the child keeps struggling with reading or writing, speak to the teacher whatever the score says.';
-    if (qi && qi.band === 'many') base += (m >= LOW ? ' The checklist also shows many signs.' : ' The checklist shows many signs, so please speak to the teacher even though the score is below the uncertain zone.');
+    if (qi && qi.band === 'many') base += ((m >= LOW || isSplit(rec)) ? ' The checklist also shows many signs.' : ' The checklist shows many signs, so please speak to the teacher even though the score is below the uncertain zone.');
     return base;
   }
 
@@ -161,7 +166,9 @@
   function summarise(pw, pr, fz) {
     var main = fz !== null ? fz : (pw !== null ? pw : pr);
     var which = fz !== null ? 'combined score' : (pw !== null ? 'handwriting score' : 'eye-tracking score');
-    var verdict = (main >= LOW && main < HIGH)
+    var verdict = (split(pw, pr) && main < HIGH)
+      ? 'The handwriting score and the eye-tracking score disagree: one is above 60% and the other is below 40%. The ' + which + ' is ' + pc(main) + ', but with scores that far apart the result is uncertain. Repeat the screening with more letters and a new recording, and speak to a teacher if you are concerned.'
+      : (main >= LOW && main < HIGH)
       ? 'The ' + which + ' is close to the 50% line (between 40% and 60%), so the result is uncertain. It is neither a clear flag nor a clear all-clear. Repeat the screening with more letters or a new recording, and speak to a teacher if you are concerned.'
       : main >= 0.5
       ? 'The ' + which + ' is above 50%. This child may benefit from a professional assessment.'
@@ -372,6 +379,7 @@
   }
 
   var api = {
+    isSplit: isSplit,
     QUIZ: QUIZ, quizInfo: quizInfo, quizLine: quizLine, band: band, mainScore: mainScore, followUp: followUp, isOverdue: isOverdue, icsText: icsText, gcalUrl: gcalUrl, downloadIcs: downloadIcs, followHtml: followHtml, followWire: followWire, dateStr: dateStr,
     AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageStatus: ageStatus, ageNote: ageNote, html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, localDate: localDate, localTime: localTime, stampStr: stampStr, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Report = api;

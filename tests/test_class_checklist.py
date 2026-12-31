@@ -63,3 +63,14 @@ def test_rules_and_store_accept_the_new_fields():
     assert 'className' in rules and 'quiz' in rules and 'quiz.size() == 10' in rules
     store = (ROOT / 'docs/js/store.js').read_text(encoding='utf-8')
     assert 'o.className' in store and 'o.quiz' in store
+
+
+def test_scores_that_disagree_are_called_uncertain():
+    out = node("""
+const a=R.summarise(.648,.041,.293).verdict, b=R.nextStep({pw:.648,pr:.041,fz:.293}), c=R.summarise(.1,.2,.1).verdict, d=R.summarise(.9,.1,.7).verdict;
+console.log(JSON.stringify({a, b, c, d, band:R.band({pw:.648,pr:.041,fz:.293}), months:R.followUp({createdAt:Date.UTC(2026,11,31,6),pw:.648,pr:.041,fz:.293}).months,
+ plain:R.isSplit({pw:.1,pr:.2,fz:.1}), highcombined:R.isSplit({pw:.9,pr:.1,fz:.7}), single:R.isSplit({pw:.9,pr:null,fz:null})}))""")
+    assert 'disagree' in out['a'] and 'uncertain' in out['a'] and 'opposite directions' in out['b']
+    assert out['band'] == 'mid' and out['months'] == 3
+    assert 'raises no flag' in out['c'] and 'above 50%' in out['d']            # normal cases keep their wording
+    assert out['plain'] is False and out['highcombined'] is False and out['single'] is False
