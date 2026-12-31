@@ -6,11 +6,13 @@ service cloud.firestore {
     match /users/{uid}/screenings/{id} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['code','age','notes','createdAt','model_version','pw','pr','fz','nLetters','flagged','nFixations','perLetter','which','verdict','childName','sex','screenerName','organisation','screenedBy'])
+        && request.resource.data.keys().hasOnly(['code','age','notes','createdAt','model_version','pw','pr','fz','nLetters','flagged','nFixations','perLetter','which','verdict','childName','sex','screenerName','organisation','screenedBy','className','quiz'])
         && request.resource.data.code is string && request.resource.data.code.size() <= 20
         && (request.resource.data.notes == null || (request.resource.data.notes is string && request.resource.data.notes.size() <= 300))
         && (!('childName' in request.resource.data) || (request.resource.data.childName is string && request.resource.data.childName.size() <= 60))
         && (!('age' in request.resource.data) || request.resource.data.age == null || (request.resource.data.age is number && request.resource.data.age >= 6 && request.resource.data.age <= 12))
+        && (!('className' in request.resource.data) || (request.resource.data.className is string && request.resource.data.className.size() <= 30))
+        && (!('quiz' in request.resource.data) || (request.resource.data.quiz is string && request.resource.data.quiz.size() == 10))
         && (!('sex' in request.resource.data) || request.resource.data.sex in ['Female','Male','Other'])
         && (!('screenerName' in request.resource.data) || (request.resource.data.screenerName is string && request.resource.data.screenerName.size() <= 60))
         && (!('organisation' in request.resource.data) || (request.resource.data.organisation is string && request.resource.data.organisation.size() <= 80))

@@ -214,3 +214,17 @@ footer.site .footlinks a{color:inherit;text-decoration:underline}
 .fields2 input{width:100%}
 .fields2+p{margin-top:12px}
 @media(max-width:760px){.fields2{grid-template-columns:1fr}}
+
+/* batch 12: class field, checklist, class view */
+.fields5 .note{grid-column:2/-1}
+@media(max-width:760px){.fields5 .note{grid-column:1/-1}}
+details.panel>summary{cursor:pointer;padding:2px 0}
+.quizlist{display:grid;gap:8px;margin-top:10px}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #e3e8f0}
+.qrow select{width:100%}
+@media(max-width:600px){.qrow{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.chip{border:1px solid #cfd6e2;border-radius:6px;padding:8px 12px;background:#fff}
+.chip b{display:block;font-size:1.4rem;line-height:1.1}
+.chip.hi{border-color:#a3200f}.chip.mid{border-color:#b7791f}.chip.lo{border-color:#2f7d4f}
+.tag.due{background:#FDE7E3;color:#8a1f0f}

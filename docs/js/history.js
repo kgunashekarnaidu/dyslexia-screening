@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var rows = [];
+  var rows = [], classSel = '__all';
 
   function esc(t) { return Report.esc(t); }
   function tr(t) { return window.I18N ? I18N.t(t) : t; }
@@ -9,16 +9,31 @@
 
   function draw() {
     var f = $('histfilter').value.trim().toLowerCase(), mk = !$('histshow').checked;
+    drawClass(mk);
     var list = rows.filter(function (r) { return !f || String(r.code || '').toLowerCase().indexOf(f) >= 0 || String(r.childName || '').toLowerCase().indexOf(f) >= 0; });
     if (!rows.length) { $('histlist').innerHTML = '<p class="muted">Nothing saved yet. Run a screening, then choose Save to history.</p>'; return; }
     if (!list.length) { $('histlist').innerHTML = '<p class="muted">No saved screening matches that name or code.</p>'; return; }
-    var h = '<div class="tablewrap"><table class="hist"><thead><tr><th>Date and time</th><th>Child</th><th>Code</th><th>Age</th><th>Writing</th><th>Eye</th><th>Combined</th><th>Screened by</th><th>Note</th><th></th></tr></thead><tbody>';
+    var h = '<div class="tablewrap"><table class="hist"><thead><tr><th>Date and time</th><th>Child</th><th>Code</th><th>Class</th><th>Age</th><th>Writing</th><th>Eye</th><th>Combined</th><th>Screened by</th><th>Note</th><th>Screen again</th><th></th></tr></thead><tbody>';
     list.forEach(function (r) {
-      h += '<tr><td>' + esc(Report.localDate(r.createdAt) + ' ' + Report.localTime(r.createdAt)) + '</td><td>' + esc(r.childName ? (mk ? Report.maskName(r.childName) : r.childName) : '-') + '</td><td>' + esc(r.code ? (mk ? Report.maskCode(r.code) : r.code) : '-') + '</td><td>' + esc(r.age === null || r.age === undefined ? '-' : r.age) + '</td>' +
-        '<td>' + pct(r.pw) + '</td><td>' + pct(r.pr) + '</td><td>' + pct(r.fz) + '</td><td>' + esc(r.screenerName || r.screenedBy || '-') + '</td><td>' + esc(r.notes || '') + '</td>' +
+      h += '<tr><td>' + esc(Report.localDate(r.createdAt) + ' ' + Report.localTime(r.createdAt)) + '</td><td>' + esc(r.childName ? (mk ? Report.maskName(r.childName) : r.childName) : '-') + '</td><td>' + esc(r.code ? (mk ? Report.maskCode(r.code) : r.code) : '-') + '</td><td>' + esc(r.className || '-') + '</td><td>' + esc(r.age === null || r.age === undefined ? '-' : r.age) + '</td>' +
+        '<td>' + pct(r.pw) + '</td><td>' + pct(r.pr) + '</td><td>' + pct(r.fz) + '</td><td>' + esc(r.screenerName || r.screenedBy || '-') + '</td><td>' + esc(r.notes || '') + '</td><td>' + esc(Report.followUp(r).ymd) + (isLatest(r) && Report.isOverdue(r) ? ' <span class="tag due">Due</span>' : '') + '</td>' +
         '<td class="acts"><button class="btn ghost sm" data-view="' + esc(r.id) + '" type="button">Open</button> <button class="btn ghost sm" data-del="' + esc(r.id) + '" type="button">Delete</button></td></tr>';
     });
     $('histlist').innerHTML = h + '</tbody></table></div>';
+  }
+
+  function key(r) { var c = String(r.code || '').trim().toLowerCase(); return c ? 'c:' + c : 'id:' + r.id; }
+  // A re-screening reminder only matters for a child's newest screening.
+  function isLatest(r) { var k = key(r); return !rows.some(function (o) { return key(o) === k && o.createdAt > r.createdAt; }); }
+  function drawClass(mk) {
+    var box = $('classbox');
+    if (!rows.length) { box.innerHTML = ''; return; }
+    box.innerHTML = ClassView.html(rows, classSel, mk);
+    var sel = $('classsel'); if (!sel) return;
+    sel.addEventListener('change', function () { classSel = this.value; drawClass(!$('histshow').checked); });
+    $('classpdf').addEventListener('click', function () {
+      try { ClassView.download(rows, classSel, !$('histshow').checked); $('classmsg').textContent = ''; } catch (e) { $('classmsg').textContent = e.message; }
+    });
   }
 
   var SERIES = [['fz', 'Combined', '#061B3D'], ['pw', 'Handwriting', '#C2410C'], ['pr', 'Eye tracking', '#0F766E']];
@@ -64,18 +79,30 @@
   async function load() {
     $('histtools').style.display = Store.canSave() ? '' : 'none';
     $('histview').innerHTML = '';
-    if (!Store.canSave()) { rows = []; $('trendbox').innerHTML = ''; $('histlist').innerHTML = '<p class="muted">' + (Store.mode() === 'offline' ? 'You are offline. The history is kept online, so connect to the internet and reload this page.' : 'Log in to see your saved screenings.') + '</p>'; return; }
+    if (!Store.canSave()) { rows = []; $('trendbox').innerHTML = ''; $('classbox').innerHTML = ''; $('histlist').innerHTML = '<p class="muted">' + (Store.mode() === 'offline' ? 'You are offline. The history is kept online, so connect to the internet and reload this page.' : 'Log in to see your saved screenings.') + '</p>'; return; }
     $('histlist').innerHTML = '<p class="muted">Loading...</p>';
     try { rows = await Store.list(); draw(); trend(); } catch (e) { $('histlist').innerHTML = ''; msg(e.message, true); }
   }
 
   function find(id) { return rows.filter(function (r) { return r.id === id; })[0]; }
 
+  // Change since the same child's previous screening, so a follow-up can be read at a glance.
+  function compare(r) {
+    var k = key(r), prev = null;
+    rows.forEach(function (o) { if (o !== r && key(o) === k && o.createdAt < r.createdAt && (!prev || o.createdAt > prev.createdAt)) prev = o; });
+    if (!prev) return '';
+    var a = Report.mainScore(prev), b = Report.mainScore(r), d = (b - a) * 100;
+    return '<div class="card"><h3>Change since the last screening</h3><p class="small">Previous screening: ' + esc(Report.localDate(prev.createdAt)) + ', ' + Report.pc(a) + '. This screening: ' + Report.pc(b) + '. ' +
+      (Math.abs(d) < 5 ? 'The change of ' + Math.abs(d).toFixed(1) + ' points is small and is within the normal noise of the models.' : 'The score went ' + (d > 0 ? 'up' : 'down') + ' by ' + Math.abs(d).toFixed(1) + ' points.') +
+      ' A change between two screenings is not a diagnosis, so look at the overall direction and talk to a professional.</p></div>';
+  }
+
   function open(id) {
     var r = find(id); if (!r) return;
-    $('histview').innerHTML = '<hr class="noprint">' + Report.html(r) +
+    $('histview').innerHTML = '<hr class="noprint">' + Report.html(r) + compare(r) + Report.followHtml(r, 'hf') +
       '<p class="noprint row"><button class="btn" id="hv-pdf" type="button">Download PDF</button> <button class="btn ghost" id="hv-print" type="button">Print</button> <button class="btn ghost" id="hv-close" type="button">Close</button> <span id="hv-msg" class="small err"></span></p>' + Share.html('hs');
     Share.wire('hs', function () { return r; });
+    Report.followWire('hf', function () { return r; });
     $('hv-pdf').addEventListener('click', function () { try { Report.downloadPdf(r); } catch (e) { $('hv-msg').textContent = e.message; } });
     $('hv-print').addEventListener('click', function () { window.print(); });
     $('hv-close').addEventListener('click', function () { $('histview').innerHTML = ''; });

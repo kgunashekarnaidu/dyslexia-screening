@@ -88,6 +88,9 @@ page('index.html', 'Home', f'''
 ''')
 
 # ---------------- Screening
+QUIZ_QUESTIONS = ['Reads much more slowly than classmates of the same age.', 'Mixes up similar letters such as b and d, or p and q, when reading or writing.', 'Finds spelling very hard, or spells the same word in different ways.', 'Skips words, guesses words or loses the place while reading a line.', 'Avoids reading aloud, or gets upset when asked to.', 'Finds it hard to learn letter sounds or to hear rhymes.', 'Finds it hard to remember a sequence, such as the days of the week or the months.', 'Understands a story well when it is read out, but struggles to read it alone.', 'Handwriting is slow, untidy or uneven in size for the age.', 'A parent, brother or sister has had trouble with reading or spelling.']
+QUIZ_ROWS = ''.join('<div class="qrow"><span id="qt%d">%s</span><select id="q%d" aria-labelledby="qt%d"><option value="-">Not answered</option><option value="1">Yes</option><option value="0">No</option></select></div>' % (i + 1, q, i + 1, i + 1) for i, q in enumerate(QUIZ_QUESTIONS))
+
 page('screening.html', 'Screening', f'''
 <h1>New screening</h1>
 <p class="lead">Add the child's details, upload the handwriting or the eye-tracking file, and run the check. The models run in your browser, so your files are not sent anywhere.</p>
@@ -99,7 +102,8 @@ page('screening.html', 'Screening', f'''
 <div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" autocomplete="off" placeholder="for example C-014"></div>
 <div><label for="childage">Age in years</label><input id="childage" type="number" inputmode="numeric" min="6" max="12" step="1" required aria-describedby="agemsg"></div>
 <div><label for="childsex">Sex</label><select id="childsex"><option value="">Not stated</option><option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option></select></div>
-<div class="wide"><label for="childnote">Note (optional)</label><input id="childnote" type="text" maxlength="300" placeholder="for example: class 3, reads slowly"></div></div>
+<div><label for="childclass">Class or section (optional)</label><input id="childclass" type="text" maxlength="30" autocomplete="off" placeholder="for example 4B"></div>
+<div class="note"><label for="childnote">Note (optional)</label><input id="childnote" type="text" maxlength="300" placeholder="for example: class 3, reads slowly"></div></div>
 <p id="agemsg" class="small agemsg" role="status" aria-live="polite">This tool is for children aged 6 to 12. Enter the age to continue.</p>
 <div class="fields2"><div><label for="screener">Your name (who is screening)</label><input id="screener" type="text" maxlength="60" autocomplete="name" placeholder="for example Ms. Anitha"></div>
 <div><label for="org">School or organisation</label><input id="org" type="text" maxlength="80" autocomplete="organization" placeholder="for example ZP High School, Rajahmundry"></div></div>
@@ -107,6 +111,9 @@ page('screening.html', 'Screening', f'''
 <p class="small muted">Get a parent or guardian's permission first. <a href="consent.html">Print the consent sheet</a>. Nothing is stored unless you choose Save to history after the result. The name is optional, and it is hidden in the History list and in emailed copies.</p>
 <p class="small muted">Type the name in English letters so that it prints correctly in the PDF.</p>
 </div>
+<details class="panel" id="quizbox"><summary><b>Checklist from a parent or teacher (optional)</b></summary>
+<p class="small muted">Ten yes or no questions. Leave a question as Not answered if you do not know. The questions were written by the team and are not a validated test. They are not part of the model scores. They only change the suggested next step when many signs are present.</p>
+<div class="quizlist">{QUIZ_ROWS}</div></details>
 <div class="grid g2">
 <div class="panel">
 <h3>2. Handwriting image</h3>
@@ -262,7 +269,7 @@ page('consent.html', 'Consent sheet', f'''
 <h2>What would happen</h2>
 <p>Your child writes 10 to 20 letters, which are photographed or scanned. If an eye tracker is used, your child reads a short text while it records. It is presented as a writing activity, and your child can stop at any time.</p>
 <h2>What is kept</h2>
-<p>We keep a child code, the age, the sex, a short note and the scores, with the date and time and the name, organisation and login email of the person who ran the screening. If you give the child's name it is kept as well, and it is hidden in lists and in any copy of the report that is emailed. We do not keep the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the person running the screening can open. A copy of the report is emailed only if you ask for it, and only to the address you give.</p>
+<p>We keep a child code, the age, the sex, the class, a short note, the answers to the ten-question checklist if one was filled in, and the scores, with the date and time and the name, organisation and login email of the person who ran the screening. If you give the child's name it is kept as well, and it is hidden in lists and in any copy of the report that is emailed. We do not keep the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the person running the screening can open. A copy of the report is emailed only if you ask for it, and only to the address you give.</p>
 <h2>What the result means</h2>
 <p>The result is not a diagnosis. If the tool flags something, we will suggest speaking to the class teacher and to a qualified professional. A low score does not mean that there is no difficulty.</p>
 <h2>Your choice</h2>
@@ -292,9 +299,10 @@ page('history.html', 'History', f'''
 <p id="histmsg" class="small" role="status"></p>
 </div>
 <div id="trendbox"></div>
+<div id="classbox"></div>
 <div id="histlist"></div>
 <div id="histview"></div>
-''', '<script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/share.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>')
+''', '<script src="vendor/jspdf.umd.min.js"></script><script src="js/report.js"></script><script src="js/share.js"></script><script src="js/classview.js"></script><script src="js/firebase-config.js"></script><script src="js/store.js"></script><script src="js/history.js"></script>')
 
 # ---------------- Privacy and about
 page('privacy.html', 'Privacy and about', f'''
@@ -303,7 +311,7 @@ page('privacy.html', 'Privacy and about', f'''
 <p>The models run in your browser. The handwriting pictures and the eye-tracking files are never uploaded to any server, and they are never saved.</p>
 <h2>What is saved</h2>
 <ul>
-<li>Only if you choose Save to history: the child code, the name and sex if you entered them, the age, the note, the scores and the model set. The date and time, and who ran the screening (the name and organisation you typed, and your login email), are saved with it.</li>
+<li>Only if you choose Save to history: the child code, the name, sex and class if you entered them, the age, the note, your checklist answers if you gave any, the scores and the model set. The date and time, and who ran the screening (the name and organisation you typed, and your login email), are saved with it.</li>
 <li>If cloud login is on, this summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in this browser.</li>
 <li>The History list and any emailed copy hide the name and code by default. Only the last few characters of the code are shown, the way an account number is on a bank statement.</li>
 <li>You can delete one screening, or everything, on the History page.</li>
@@ -335,7 +343,7 @@ ppage('team.html', 'Team and privacy', f'''
 </div>
 <p>Contact: <a href="mailto:gunashekarkhandapu@gmail.com">gunashekarkhandapu@gmail.com</a></p>
 <h2>Privacy</h2>
-<ul><li>The models run in your browser. Your pictures and eye-tracking files are never uploaded to any server.</li><li>If you choose Save to history, only the child code, age, note, scores and model set are stored. If cloud login is switched on, that summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in your browser.</li><li>Use a code instead of a name, and keep names out of the note. You can delete one screening or everything on the History page.</li><li>The site does not use tracking cookies or analytics.</li><li>After the first visit the pages and models are kept on the device, so screening also works without internet, and the site can be installed from the browser menu (Install app). Saving to history needs internet, because the history is kept in your account.</li><li>Please do not use images or recordings of children unless you have permission from a parent or guardian.</li></ul>
+<ul><li>The models run in your browser. Your pictures and eye-tracking files are never uploaded to any server.</li><li>If you choose Save to history, only the child code, age, class, note, checklist answers, scores and model set are stored. If cloud login is switched on, that summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in your browser.</li><li>Use a code instead of a name, and keep names out of the note. You can delete one screening or everything on the History page.</li><li>The site does not use tracking cookies or analytics.</li><li>After the first visit the pages and models are kept on the device, so screening also works without internet, and the site can be installed from the browser menu (Install app). Saving to history needs internet, because the history is kept in your account.</li><li>Please do not use images or recordings of children unless you have permission from a parent or guardian.</li></ul>
 <h2>Data and credits</h2>
 <ul><li>Handwriting: Isa et al. dyslexia handwriting dataset, published on Kaggle.</li><li>Eye tracking: ETDD70 (Dostalova et al., SISAP 2024), available on Zenodo.</li><li>In-browser inference: ONNX Runtime Web.</li><li>Fonts: Bricolage Grotesque and Source Serif 4, both under the SIL Open Font License.</li></ul>
 ''')

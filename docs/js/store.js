@@ -5,7 +5,7 @@
      cloud  Firebase Authentication and Firestore (free Spark plan). Each user sees only
             their own records, enforced by the rules in firestore.rules.
 
-   Only the summary is stored: code, optional name and sex, age, note, scores and the model set.
+   Only the summary is stored: code, optional name, sex and class, age, note, the checklist answers, scores and the model set.
    Pictures and eye-tracking files are never stored. */
 (function (root) {
   'use strict';
@@ -36,6 +36,9 @@
     if (sn) o.screenerName = sn;
     var og = String(rec.organisation || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (og) o.organisation = og;
+    var cl = String(rec.className || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (cl) o.className = cl;
+    if (typeof rec.quiz === 'string' && /^[01-]{10}$/.test(rec.quiz) && rec.quiz !== '----------') o.quiz = rec.quiz;
     if (cloud && user && user.email) o.screenedBy = String(user.email).slice(0, 100);
     o.perLetter = (rec.perLetter || []).slice(0, 60).map(function (r) { return { label: r.label, w: r.w }; });
     return o;
@@ -153,11 +156,12 @@
       }
       function p(x) { return x === null || x === undefined ? '' : (x * 100).toFixed(1); }
       var R = root.Report;
-      var head = ['date', 'time', 'screened_by', 'screener_name', 'organisation', 'child_name', 'child_code', 'sex', 'age', 'note', 'handwriting_score_pct', 'eye_score_pct', 'combined_score_pct', 'letters', 'letters_flagged', 'fixations', 'model_set'];
+      var head = ['date', 'time', 'screened_by', 'screener_name', 'organisation', 'child_name', 'child_code', 'class', 'sex', 'age', 'note', 'handwriting_score_pct', 'eye_score_pct', 'combined_score_pct', 'letters', 'letters_flagged', 'fixations', 'checklist_yes', 'checklist_answered', 'rescreen_on', 'model_set'];
       var lines = [head.join(',')];
       list.forEach(function (r) {
         var nm = r.childName ? (mask && R ? R.maskName(r.childName) : r.childName) : '', cd = mask && R && r.code ? R.maskCode(r.code) : r.code;
-        lines.push([R.localDate(r.createdAt), R.localTime(r.createdAt), r.screenedBy, r.screenerName, r.organisation, nm, cd, r.sex, r.age, r.notes, p(r.pw), p(r.pr), p(r.fz), r.nLetters, r.flagged, r.nFixations, r.model_version].map(cell).join(','));
+        var qi = R.quizInfo(r);
+        lines.push([R.localDate(r.createdAt), R.localTime(r.createdAt), r.screenedBy, r.screenerName, r.organisation, nm, cd, r.className, r.sex, r.age, r.notes, p(r.pw), p(r.pr), p(r.fz), r.nLetters, r.flagged, r.nFixations, qi ? qi.yes : '', qi ? qi.ans : '', R.followUp(r).ymd, r.model_version].map(cell).join(','));
       });
       return lines.join('\r\n') + '\r\n';
     },

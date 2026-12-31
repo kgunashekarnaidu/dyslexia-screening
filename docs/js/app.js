@@ -138,6 +138,12 @@
     caution: 'Ages 6, 7 and 12 are less reliable than ages 8 to 11. You can continue, and the report will carry a caution.',
     ok: ''
   };
+  // The ten checklist answers as one string: 1 yes, 0 no, - not answered. All unanswered gives null.
+  function quizString() {
+    var q = '';
+    for (var i = 1; i <= 10; i++) q += $('q' + i).value;
+    return q === '----------' ? null : q;
+  }
   function ageCheck() {
     var st = ageState(), m = $('agemsg');
     m.textContent = AGE_TEXT[st];
@@ -199,7 +205,7 @@
       var fz = (pw !== null && pr !== null) ? Core.fuse(pw, pr, cfg.fusion) : null;
       var sm = Report.summarise(pw, pr, fz), ageN = parseInt($('childage').value, 10);
       lastRec = {
-        code: $('childcode').value.trim(), childName: $('childname').value.replace(/\s+/g, ' ').trim().slice(0, 60), sex: $('childsex').value, age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
+        code: $('childcode').value.trim(), childName: $('childname').value.replace(/\s+/g, ' ').trim().slice(0, 60), sex: $('childsex').value, className: $('childclass').value.replace(/\s+/g, ' ').trim().slice(0, 30), quiz: quizString(), age: isFinite(ageN) ? ageN : null, notes: $('childnote').value.trim(),
         screenerName: $('screener').value.replace(/\s+/g, ' ').trim().slice(0, 60), organisation: $('org').value.replace(/\s+/g, ' ').trim().slice(0, 80),
         screenedBy: (Store.mode() === 'cloud' && Store.user() && Store.user().email) ? Store.user().email : null,
         createdAt: Date.now(), model_version: cfg.model_version, pw: pw, pr: pr, fz: fz,
@@ -224,8 +230,9 @@
       '<p class="row"><button class="btn" id="savebtn" type="button" disabled>Save to history</button> <a class="btn ghost" href="history.html">Open history</a> <span id="savemsg" class="small" role="status"></span></p><div id="dupbox" class="dupbox small" role="alert"></div></div>';
     if (lastSkipped) extra += '<p class="small muted noprint">' + lastSkipped + ' picture' + (lastSkipped > 1 ? 's were' : ' was') + ' not scored because ' + (lastSkipped > 1 ? 'they' : 'it') + ' did not look like a single handwritten letter.</p>';
     if (lastUnsure) extra += '<p class="small muted noprint">' + lastUnsure + ' of ' + r.nLetters + ' letters were low confidence: the top answer of the model was below 60%. Treat those letters with extra care.</p>';
-    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + (window.Share ? Share.html('sh') : '') + savebox;
+    $('results').innerHTML = Report.html(r, { eyeExtra: seqRows && window.Scanpath ? Scanpath.html() : '' }) + extra + (liveTensors.length && window.Heatmap ? Heatmap.html(liveTensors.length) : '') + buttons + (window.Share ? Share.html('sh') : '') + Report.followHtml(r, 'fu') + savebox;
     if (window.Share) Share.wire('sh', function () { return lastRec; });
+    Report.followWire('fu', function () { return lastRec; });
     if (seqRows && window.Scanpath && $('scanpath')) Scanpath.draw($('scanpath'), seqRows);
     if (liveTensors.length && window.Heatmap && $('heatgrid')) makeHeat(lastRec);
     $('printbtn').addEventListener('click', function () { window.print(); });
@@ -300,7 +307,7 @@
     $('csvfile').addEventListener('change', onCsv);
     $('polarity').addEventListener('change', function () { clearResults(); refreshPreview(); });
     $('overridepic').addEventListener('change', function () { clearResults(); refreshPreview(); updateRun(); });
-    ['childcode', 'childname', 'childsex', 'childage', 'childnote', 'screener', 'org'].forEach(function (id) { $(id).addEventListener('input', clearResults); $(id).addEventListener('change', clearResults); });
+    ['childcode', 'childname', 'childsex', 'childage', 'childnote', 'childclass', 'screener', 'org', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10'].forEach(function (id) { $(id).addEventListener('input', clearResults); $(id).addEventListener('change', clearResults); });
     $('childage').addEventListener('input', function () { ageCheck(); updateRun(); });
     ageCheck(); updateRun();
     // The screener's name and organisation are remembered on this device, so they are typed once.

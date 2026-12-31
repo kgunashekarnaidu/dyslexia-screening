@@ -39,7 +39,7 @@ def test_service_worker_lists_only_existing_files():
 def test_firestore_rules_match_saved_fields():
     store = (DOCS / 'js' / 'store.js').read_text(encoding='utf-8')
     fields = set(re.findall(r"'([A-Za-z_]+)'", re.search(r'var FIELDS = \[(.*?)\];', store, re.S).group(1)))
-    fields |= {'childName', 'sex', 'screenerName', 'organisation', 'screenedBy'}      # optional fields, added to a record only when filled in
+    fields |= {'childName', 'sex', 'screenerName', 'organisation', 'screenedBy', 'className', 'quiz'}      # optional fields, added to a record only when filled in
     rules = (ROOT / 'firestore.rules').read_text(encoding='utf-8')
     allowed = set(re.findall(r"'([A-Za-z_]+)'", re.search(r'hasOnly\(\[(.*?)\]\)', rules, re.S).group(1)))
     assert fields == allowed, (fields ^ allowed)

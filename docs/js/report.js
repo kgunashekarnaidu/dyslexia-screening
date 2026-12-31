@@ -79,12 +79,82 @@
     return rec.sex ? a + ' / ' + rec.sex : a;
   }
   function mainScore(rec) { return rec.fz !== null && rec.fz !== undefined ? rec.fz : (rec.pw !== null && rec.pw !== undefined ? rec.pw : rec.pr); }
+  // Ten yes/no questions for a parent or teacher. They were written by the team from common signs of reading difficulty.
+  // They are not a validated test and they are not part of the model scores.
+  var QUIZ = [
+    'Reads much more slowly than classmates of the same age.',
+    'Mixes up similar letters such as b and d, or p and q, when reading or writing.',
+    'Finds spelling very hard, or spells the same word in different ways.',
+    'Skips words, guesses words or loses the place while reading a line.',
+    'Avoids reading aloud, or gets upset when asked to.',
+    'Finds it hard to learn letter sounds or to hear rhymes.',
+    'Finds it hard to remember a sequence, such as the days of the week or the months.',
+    'Understands a story well when it is read out, but struggles to read it alone.',
+    'Handwriting is slow, untidy or uneven in size for the age.',
+    'A parent, brother or sister has had trouble with reading or spelling.'
+  ];
+  // quiz is a 10 character string: 1 = yes, 0 = no, - = not answered.
+  function quizInfo(rec) {
+    var q = rec && rec.quiz;
+    if (typeof q !== 'string' || !/^[01-]{10}$/.test(q)) return null;
+    var yes = 0, ans = 0, items = [];
+    for (var i = 0; i < 10; i++) { if (q[i] === '1') { yes++; ans++; items.push(QUIZ[i]); } else if (q[i] === '0') ans++; }
+    if (!ans) return null;
+    var band = ans < 5 ? 'partial' : (yes >= 6 ? 'many' : (yes >= 3 ? 'some' : 'few'));
+    return { yes: yes, ans: ans, items: items, band: band };
+  }
+  function quizLine(qi) {
+    var w = { many: 'Many signs on the checklist.', some: 'Some signs on the checklist.', few: 'Few signs on the checklist.', partial: 'Fewer than 5 questions were answered, so the checklist is not summarised.' }[qi.band];
+    return qi.yes + ' of ' + qi.ans + ' answered questions were yes. ' + w;
+  }
+  // Risk band used by the class view. It follows the same 40% and 60% lines as the report.
+  function band(rec) { var m = mainScore(rec); return m >= HIGH ? 'high' : (m >= LOW ? 'mid' : 'low'); }
+  // Re-screen date: 3 months after a result that is uncertain or above, 6 months after a result below the uncertain zone.
+  function followUp(rec) {
+    var months = mainScore(rec) >= LOW ? 3 : 6, d = new Date(rec.createdAt), day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + months);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return { months: months, ms: d.getTime(), ymd: localDate(d.getTime()) };
+  }
+  function isOverdue(rec) { return followUp(rec).ms < Date.now(); }
+  function icsEsc(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function ymd8(ms, plusDays) { var d = new Date(ms); d.setDate(d.getDate() + (plusDays || 0)); return d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()); }
+  // A calendar app may sync to the cloud, so the reminder carries only the masked code, never the name.
+  function reminderTitle(rec) { return 'Re-screen child ' + (rec.code ? maskCode(rec.code) : '(no code)'); }
+  function reminderNote(rec) { return 'Run a follow-up screening on the Dyslexia Risk Screening site and compare it with the earlier result on the History page (report ' + reportNo(rec) + '). This is a screening aid, not a diagnosis.'; }
+  function icsText(rec) {
+    var f = followUp(rec), st = new Date(), z = st.getUTCFullYear() + p2(st.getUTCMonth() + 1) + p2(st.getUTCDate()) + 'T' + p2(st.getUTCHours()) + p2(st.getUTCMinutes()) + p2(st.getUTCSeconds()) + 'Z';
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dyslexia Risk Screening//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      'UID:' + reportNo(rec) + '-rescreen@dyslexia-screening', 'DTSTAMP:' + z, 'DTSTART;VALUE=DATE:' + ymd8(f.ms), 'DTEND;VALUE=DATE:' + ymd8(f.ms, 1),
+      'SUMMARY:' + icsEsc(reminderTitle(rec)), 'DESCRIPTION:' + icsEsc(reminderNote(rec)),
+      'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(reminderTitle(rec)), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+  }
+  function gcalUrl(rec) {
+    var f = followUp(rec);
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(reminderTitle(rec)) + '&dates=' + ymd8(f.ms) + '/' + ymd8(f.ms, 1) + '&details=' + encodeURIComponent(reminderNote(rec));
+  }
+  function downloadIcs(rec) {
+    var blob = new Blob([icsText(rec)], { type: 'text/calendar;charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'rescreen-' + String(reminderTitle(rec).split(' ').pop()).replace(/[^A-Za-z0-9_-]+/g, '-') + '-' + followUp(rec).ymd + '.ics';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function followHtml(rec, id) {
+    var f = followUp(rec);
+    return '<div class="card noprint"><h3>Screen again later</h3><p class="small">Suggested date to screen this child again: <b>' + esc(dateStr(f.ms)) + '</b> (in ' + f.months + ' months). ' +
+      (f.months === 3 ? 'The result was uncertain or above, so a shorter gap is suggested.' : 'The result was below the uncertain zone, so a longer gap is suggested.') + ' Use the same child code, then the History page shows how the scores change.</p>' +
+      '<p class="row"><button class="btn ghost" id="' + id + '-ics" type="button">Add to calendar (.ics file)</button> <a class="btn ghost" id="' + id + '-g" href="' + esc(gcalUrl(rec)) + '" target="_blank" rel="noopener">Add to Google Calendar</a></p>' +
+      '<p class="small muted">The calendar entry has only the masked child code, never the name.</p></div>';
+  }
+  function followWire(id, getRec) { var b = document.getElementById(id + '-ics'); if (b) b.addEventListener('click', function () { downloadIcs(getRec()); }); }
+
   // What to do with the result, in two sentences. The wording follows the same bands as the headline.
   function nextStep(rec) {
-    var m = mainScore(rec);
-    if (m >= LOW && m < HIGH) return 'Repeat the screening on another day with 10 to 20 clearly written letters, and a new eye-tracking recording if you have one. If you are still concerned, take the steps for a higher score.';
-    if (m >= 0.5) return 'Share this report with the class teacher or a school counsellor and ask about a full assessment by a qualified professional. Please do not tell the child or the family that the child has dyslexia.';
-    return 'No warning signs were found, which does not rule out dyslexia. If the child keeps struggling with reading or writing, speak to the teacher whatever the score says.';
+    var m = mainScore(rec), qi = quizInfo(rec), base;
+    if (m >= LOW && m < HIGH) base = 'Repeat the screening on another day with 10 to 20 clearly written letters, and a new eye-tracking recording if you have one. If you are still concerned, take the steps for a higher score.';
+    else if (m >= 0.5) base = 'Share this report with the class teacher or a school counsellor and ask about a full assessment by a qualified professional. Please do not tell the child or the family that the child has dyslexia.';
+    else base = 'No warning signs were found, which does not rule out dyslexia. If the child keeps struggling with reading or writing, speak to the teacher whatever the score says.';
+    if (qi && qi.band === 'many') base += (m >= LOW ? ' The checklist also shows many signs.' : ' The checklist shows many signs, so please speak to the teacher even though the score is below the uncertain zone.');
+    return base;
   }
 
   // Headline wording, kept in one place so the screen, the print view and the PDF agree.
@@ -119,6 +189,12 @@
       '<p class="small"><b>Suggested next step:</b> ' + esc(nextStep(rec)) + '</p>' +
       '<p class="small"><b>Validation status:</b> ' + esc(VALIDATION.replace('Validation status: ', '')) + '</p>' +
       (ageNote(rec) ? '<p class="small err">' + esc(ageNote(rec)) + '</p>' : '') + '</div>';
+    var qi = quizInfo(rec);
+    if (qi) {
+      out += '<div class="card"><h3>Checklist from a parent or teacher</h3><p class="small"><b>' + esc(quizLine(qi)) + '</b></p>' +
+        (qi.items.length ? '<ul class="small">' + qi.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p class="small muted">These ten questions were written by the team. They are not a validated test, and they are not part of the model scores. They only change the suggested next step when many signs are present.</p></div>';
+    }
     if (rec.pw !== null && n) {
       var rows = (rec.perLetter || []).map(function (r, i) {
         return '<tr><td>' + esc(letterName(r, i)) + '</td><td>' + esc(r.label) + '</td><td class="n">' + pc(r.w) + '</td></tr>';
@@ -234,8 +310,16 @@
     }
     if (rec.fz !== null) { text(FUSION_NOTE, 9.5, false, GREY); gap(5); }
 
+    var pq = quizInfo(rec);
+    if (pq) {
+      text('Checklist from a parent or teacher', 11, true, NAVY); gap(1);
+      text(quizLine(pq), 10, true); gap(1);
+      pq.items.forEach(function (t) { text('- ' + t, 9.5, false, null, M + 3); });
+      text('Written by the team. Not a validated test, and not part of the model scores.', 9, false, GREY); gap(4);
+    }
     text('Suggested next step', 11, true, NAVY); gap(1);
-    text(nextStep(rec), 10); gap(4);
+    text(nextStep(rec), 10); gap(3);
+    text('Suggested date to screen again: ' + dateStr(followUp(rec).ms, true) + ' (in ' + followUp(rec).months + ' months).', 10); gap(4);
     text('Validation status', 11, true, NAVY); gap(1);
     text('Not yet clinically validated. ' + VALIDATION.replace('Validation status: not yet clinically validated. ', ''), 10); gap(2);
     if (ageNote(rec)) { text(ageNote(rec), 10, true, [163, 32, 15]); gap(2); }
@@ -288,6 +372,7 @@
   }
 
   var api = {
+    QUIZ: QUIZ, quizInfo: quizInfo, quizLine: quizLine, band: band, mainScore: mainScore, followUp: followUp, isOverdue: isOverdue, icsText: icsText, gcalUrl: gcalUrl, downloadIcs: downloadIcs, followHtml: followHtml, followWire: followWire, dateStr: dateStr,
     AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageStatus: ageStatus, ageNote: ageNote, html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, localDate: localDate, localTime: localTime, stampStr: stampStr, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Report = api;
 })(typeof window !== 'undefined' ? window : globalThis);
