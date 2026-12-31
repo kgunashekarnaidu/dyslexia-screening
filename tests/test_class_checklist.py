@@ -74,3 +74,10 @@ console.log(JSON.stringify({a, b, c, d, band:R.band({pw:.648,pr:.041,fz:.293}), 
     assert out['band'] == 'mid' and out['months'] == 3
     assert 'raises no flag' in out['c'] and 'above 50%' in out['d']            # normal cases keep their wording
     assert out['plain'] is False and out['highcombined'] is False and out['single'] is False
+
+
+def test_class_view_marks_ages_outside_the_range():
+    out = node("""
+const rows=[{id:'1',code:'A',className:'4B',age:9,pw:.2,createdAt:1},{id:'2',code:'B',className:'4B',age:15,pw:.7,createdAt:1},{id:'3',code:'C',className:'4B',age:null,pw:.1,createdAt:1}];
+console.log(JSON.stringify({oor:C.counts(C.pick(rows,'4B')).oor, html:C.html(rows,'4B',false).includes('Outside 6 to 12')}))""")
+    assert out == {'oor': 1, 'html': True}                  # age 15 is marked, age 9 is fine, a missing age is not counted as outside

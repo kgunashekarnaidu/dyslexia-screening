@@ -34,14 +34,17 @@
     return list;
   }
   function counts(list) {
-    var o = { n: list.length, high: 0, mid: 0, low: 0, due: 0, many: 0 };
+    var o = { n: list.length, high: 0, mid: 0, low: 0, due: 0, many: 0, oor: 0 };
     list.forEach(function (r) {
       o[R.band(r)]++;
       if (R.isOverdue(r)) o.due++;
+      if (R.ageStatus(r.age) === 'out') o.oor++;
       var q = R.quizInfo(r); if (q && q.band === 'many') o.many++;
     });
     return o;
   }
+  // A saved age outside 6 to 12 can only come from a record saved before the limit existed.
+  function ageOut(r) { return R.ageStatus(r.age) === 'out'; }
   function qText(r) { var q = R.quizInfo(r); return q ? q.yes + ' of ' + q.ans + ' yes' : '-'; }
   function nameOf(r, mask) { return r.childName ? (mask ? R.maskName(r.childName) : r.childName) : '-'; }
   function codeOf(r, mask) { return r.code ? (mask ? R.maskCode(r.code) : r.code) : '-'; }
@@ -57,7 +60,7 @@
     }).join('');
     var body = list.map(function (r) {
       var b = R.band(r), f = R.followUp(r), od = R.isOverdue(r);
-      return '<tr><td>' + esc(nameOf(r, mask)) + '</td><td>' + esc(codeOf(r, mask)) + '</td><td>' + esc(r.age === null || r.age === undefined ? '-' : r.age) + '</td><td class="n">' + pc(R.mainScore(r)) + '</td>' +
+      return '<tr><td>' + esc(nameOf(r, mask)) + '</td><td>' + esc(codeOf(r, mask)) + '</td><td>' + esc(r.age === null || r.age === undefined ? '-' : r.age) + (ageOut(r) ? ' <span class="tag due">Outside 6 to 12</span>' : '') + '</td><td class="n">' + pc(R.mainScore(r)) + '</td>' +
         '<td><span class="tag ' + ({ high: 'hi', mid: 'mid', low: 'lo' })[b] + '">' + esc(LABEL[b]) + '</span></td><td>' + esc(qText(r)) + '</td><td>' + esc(f.ymd) + (od ? ' <span class="tag due">Due</span>' : '') + '</td></tr>';
     }).join('');
     return '<div class="card"><h3>Class view</h3>' +
@@ -68,7 +71,7 @@
       '<div class="chip hi"><b>' + c.high + '</b><span class="small">share with teacher</span></div>' +
       '<div class="chip mid"><b>' + c.mid + '</b><span class="small">repeat screening</span></div>' +
       '<div class="chip lo"><b>' + c.low + '</b><span class="small">no flag</span></div>' +
-      '<div class="chip"><b>' + c.due + '</b><span class="small">due for re-screening</span></div></div>' +
+      '<div class="chip"><b>' + c.due + '</b><span class="small">due for re-screening</span></div>' + (c.oor ? '<div class="chip"><b>' + c.oor + '</b><span class="small">age outside 6 to 12</span></div>' : '') + '</div>' +
       '<div class="tablewrap"><table class="hist"><thead><tr><th>Child</th><th>Code</th><th>Age</th><th class="n">Score</th><th>Result</th><th>Checklist</th><th>Screen again</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
   }
 
@@ -92,7 +95,7 @@
     y = 26;
     line(label, 20, true, NAVY); y += 2;
     line((org ? pdfSafe(org) + '. ' : '') + 'Made on ' + R.dateStr(Date.now(), true) + '. Latest screening for each child.', 10, false, GREY); y += 4;
-    line(c.n + ' children screened. ' + c.high + ' to share with the teacher, ' + c.mid + ' to repeat, ' + c.low + ' with no flag. ' + c.due + ' due for re-screening.' + (c.many ? ' ' + c.many + ' with many checklist signs.' : ''), 10.5, true); y += 5;
+    line(c.n + ' children screened. ' + c.high + ' to share with the teacher, ' + c.mid + ' to repeat, ' + c.low + ' with no flag. ' + c.due + ' due for re-screening.' + (c.many ? ' ' + c.many + ' with many checklist signs.' : '') + (c.oor ? ' ' + c.oor + ' with an age outside 6 to 12 (marked *).' : ''), 10.5, true); y += 5;
 
     var widths = [40, 24, 12, 20, 34, 22, CW - 152], head = ['Child', 'Code', 'Age', 'Score', 'Result', 'Checklist', 'Screen again'], rh = 7;
     function header() {
@@ -105,13 +108,14 @@
       if (y + rh > H - 18) { doc.addPage(); y = M; header(); }
       if (ri % 2) { doc.setFillColor(238, 242, 250); doc.rect(M, y, CW, rh, 'F'); }
       var b = R.band(r);
-      var cells = [pdfSafe(nameOf(r, mask)), codeOf(r, mask), r.age === null || r.age === undefined ? '-' : String(r.age), pc(R.mainScore(r)), LABEL[b], qText(r), R.followUp(r).ymd + (R.isOverdue(r) ? ' (due)' : '')];
+      var cells = [pdfSafe(nameOf(r, mask)), codeOf(r, mask), (r.age === null || r.age === undefined ? '-' : String(r.age)) + (ageOut(r) ? '*' : ''), pc(R.mainScore(r)), LABEL[b], qText(r), R.followUp(r).ymd + (R.isOverdue(r) ? ' (due)' : '')];
       doc.setFont('helvetica', b === 'high' ? 'bold' : 'normal'); doc.setFontSize(9); doc.setTextColor(0, 0, 0);
       var x = M; cells.forEach(function (t, i) { doc.text(String(t).slice(0, i === 0 ? 24 : 22), x + 2, y + 4.8); x += widths[i]; }); y += rh;
     });
     doc.setDrawColor(200, 200, 200); doc.line(M, y, M + CW, y); y += 8;
     line('How to read this page', 11, true, NAVY); y += 1;
     line('Share with teacher: the score is 60% or above. Repeat screening: the score is between 40% and 60%, which is uncertain. No flag: below 40%, which does not rule out dyslexia. The checklist is ten yes or no questions from a parent or teacher, written by the team, and is not a validated test.', 9.5); y += 3;
+    if (c.oor) { line('* The age is outside 6 to 12, the range this tool is made for. The score for that child is not reliable.', 9.5, true, [163, 32, 15]); y += 3; }
     line('This is a screening aid. It is not a diagnosis and it has not been clinically validated. Only a qualified professional can assess dyslexia. Please do not tell a child or family that the child has dyslexia because of this page.', 9.5, true);
     var pages = doc.getNumberOfPages();
     for (var p = 1; p <= pages; p++) { doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, GREY); doc.text(mask ? 'Names and codes are hidden.' : 'Contains child names. Keep it private.', M, H - 10); doc.text('Page ' + p + ' of ' + pages, W - M, H - 10, { align: 'right' }); }
