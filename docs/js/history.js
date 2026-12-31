@@ -32,7 +32,7 @@
     var sel = $('classsel'); if (!sel) return;
     sel.addEventListener('change', function () { classSel = this.value; drawClass(!$('histshow').checked); });
     $('classpdf').addEventListener('click', function () {
-      try { ClassView.download(rows, classSel, !$('histshow').checked); $('classmsg').textContent = ''; } catch (e) { $('classmsg').textContent = e.message; }
+      try { ClassView.download(rows, classSel, false); $('classmsg').textContent = ''; } catch (e) { $('classmsg').textContent = e.message; }
     });
   }
 
@@ -121,7 +121,7 @@
       }
     });
     $('histcsv').addEventListener('click', function () {
-      var blob = new Blob(['\ufeff' + Store.toCsv(rows, !$('histshow').checked)], { type: 'text/csv;charset=utf-8' });
+      var blob = new Blob(['\ufeff' + Store.toCsv(rows, false)], { type: 'text/csv;charset=utf-8' });
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'screenings.csv';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     });

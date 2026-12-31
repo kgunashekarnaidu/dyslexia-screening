@@ -108,7 +108,7 @@ page('screening.html', 'Screening', f'''
 <div class="fields2"><div><label for="screener">Your name (who is screening)</label><input id="screener" type="text" maxlength="60" autocomplete="name" placeholder="for example Ms. Anitha"></div>
 <div><label for="org">School or organisation</label><input id="org" type="text" maxlength="80" autocomplete="organization" placeholder="for example ZP High School, Rajahmundry"></div></div>
 <p class="small muted">Saved with each result, so it is clear who ran the screening. Your login email is added automatically. Both boxes are remembered on this device.</p>
-<p class="small muted">Get a parent or guardian's permission first. <a href="consent.html">Print the consent sheet</a>. Nothing is stored unless you choose Save to history after the result. The name is optional, and it is hidden in the History list and in emailed copies.</p>
+<p class="small muted">Get a parent or guardian's permission first. <a href="consent.html">Print the consent sheet</a>. Nothing is stored unless you choose Save to history after the result. The name is optional. It is hidden in the History list, and an emailed copy shows it unless you tick the box to hide it.</p>
 <p class="small muted">Type the name in English letters so that it prints correctly in the PDF.</p>
 </div>
 <details class="panel" id="quizbox"><summary><b>Checklist from a parent or teacher (optional)</b></summary>
@@ -269,7 +269,7 @@ page('consent.html', 'Consent sheet', f'''
 <h2>What would happen</h2>
 <p>Your child writes 10 to 20 letters, which are photographed or scanned. If an eye tracker is used, your child reads a short text while it records. It is presented as a writing activity, and your child can stop at any time.</p>
 <h2>What is kept</h2>
-<p>We keep a child code, the age, the sex, the class, a short note, the answers to the ten-question checklist if one was filled in, and the scores, with the date and time and the name, organisation and login email of the person who ran the screening. If you give the child's name it is kept as well, and it is hidden in lists and in any copy of the report that is emailed. We do not keep the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the person running the screening can open. A copy of the report is emailed only if you ask for it, and only to the address you give.</p>
+<p>We keep a child code, the age, the sex, the class, a short note, the answers to the ten-question checklist if one was filled in, and the scores, with the date and time and the name, organisation and login email of the person who ran the screening. If you give the child's name it is kept as well, and it is hidden in lists. An emailed copy of the report shows it unless the sender chooses to hide it. We do not keep the photographs or the eye recordings. The photographs are processed on the device and are not uploaded. The saved summary is kept in a password-protected online account that only the person running the screening can open. A copy of the report is emailed only if you ask for it, and only to the address you give.</p>
 <h2>What the result means</h2>
 <p>The result is not a diagnosis. If the tool flags something, we will suggest speaking to the class teacher and to a qualified professional. A low score does not mean that there is no difficulty.</p>
 <h2>Your choice</h2>
@@ -296,6 +296,7 @@ page('history.html', 'History', f'''
 <button class="btn ghost" id="histcsv" type="button">Export to spreadsheet (CSV)</button>
 <button class="btn ghost" id="histdelall" type="button">Delete everything</button></div>
 <label class="check small"><input type="checkbox" id="histshow"> <span>Show full names and codes (they are hidden by default, like an account number on a statement)</span></label>
+<p class="small muted">Names and codes are hidden on this screen only. Downloaded files, PDFs and emailed reports always show the full name.</p>
 <p id="histmsg" class="small" role="status"></p>
 </div>
 <div id="trendbox"></div>
@@ -313,7 +314,7 @@ page('privacy.html', 'Privacy and about', f'''
 <ul>
 <li>Only if you choose Save to history: the child code, the name, sex and class if you entered them, the age, the note, your checklist answers if you gave any, the scores and the model set. The date and time, and who ran the screening (the name and organisation you typed, and your login email), are saved with it.</li>
 <li>If cloud login is on, this summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in this browser.</li>
-<li>The History list and any emailed copy hide the name and code by default. Only the last few characters of the code are shown, the way an account number is on a bank statement.</li>
+<li>The History list hides the name and code by default. An emailed copy shows them unless the sender ticks the box to hide them. When hidden, only the last few characters of the code are shown, the way an account number is on a bank statement.</li>
 <li>You can delete one screening, or everything, on the History page.</li>
 </ul>
 <h2>Sending a report</h2>

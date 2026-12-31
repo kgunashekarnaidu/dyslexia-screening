@@ -119,7 +119,7 @@
   }
   function fileName(sel, mask) {
     var n = sel === '__all' ? 'all-classes' : (sel === '' ? 'no-class' : String(sel).replace(/[^A-Za-z0-9_-]+/g, '-'));
-    return 'class-summary-' + n + '-' + R.localDate(Date.now()) + (mask ? '' : '-with-names') + '.pdf';
+    return 'class-summary-' + n + '-' + R.localDate(Date.now()) + '.pdf';
   }
   function download(rows, sel, mask) { buildPdf(rows, sel, mask).save(fileName(sel, mask)); }
 
