@@ -13,9 +13,10 @@
 <h3>1. Child details</h3>
 <div class="fields5"><div><label for="childname">Child name (optional)</label><input id="childname" type="text" maxlength="60" autocomplete="off" placeholder="for example Ravi Kumar"></div>
 <div><label for="childcode">Child code</label><input id="childcode" type="text" maxlength="20" autocomplete="off" placeholder="for example C-014"></div>
-<div><label for="childage">Age in years</label><input id="childage" type="number" min="3" max="18"></div>
+<div><label for="childage">Age in years</label><input id="childage" type="number" inputmode="numeric" min="6" max="12" step="1" required aria-describedby="agemsg"></div>
 <div><label for="childsex">Sex</label><select id="childsex"><option value="">Not stated</option><option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option></select></div>
 <div class="wide"><label for="childnote">Note (optional)</label><input id="childnote" type="text" maxlength="300" placeholder="for example: class 3, reads slowly"></div></div>
+<p id="agemsg" class="small agemsg" role="status" aria-live="polite">This tool is for children aged 6 to 12. Enter the age to continue.</p>
 <div class="fields2"><div><label for="screener">Your name (who is screening)</label><input id="screener" type="text" maxlength="60" autocomplete="name" placeholder="for example Ms. Anitha"></div>
 <div><label for="org">School or organisation</label><input id="org" type="text" maxlength="80" autocomplete="organization" placeholder="for example ZP High School, Rajahmundry"></div></div>
 <p class="small muted">Saved with each result, so it is clear who ran the screening. Your login email is added automatically. Both boxes are remembered on this device.</p>

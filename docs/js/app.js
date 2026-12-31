@@ -130,7 +130,21 @@
     }
     updateRun();
   }
-  function updateRun() { $('run').disabled = !(usable().length || seqRows); }
+  // Age limit: 6 to 12 only. The Run button stays off until a valid whole-number age is entered.
+  function ageState() { var raw = $('childage').value.trim(); return Report.ageStatus(raw === '' ? null : Number(raw)); }
+  var AGE_TEXT = {
+    missing: 'This tool is for children aged 6 to 12. Enter the age to continue.',
+    out: 'This tool is made for children aged 6 to 12 only. For any other age, please speak to a teacher or a specialist.',
+    caution: 'Ages 6, 7 and 12 are less reliable than ages 8 to 11. You can continue, and the report will carry a caution.',
+    ok: ''
+  };
+  function ageCheck() {
+    var st = ageState(), m = $('agemsg');
+    m.textContent = AGE_TEXT[st];
+    m.className = 'small agemsg' + (st === 'out' ? ' err' : (st === 'caution' ? ' warn' : ''));
+    $('childage').setAttribute('aria-invalid', st === 'out' || st === 'missing' ? 'true' : 'false');
+  }
+  function updateRun() { var st = ageState(); $('run').disabled = !((usable().length || seqRows) && (st === 'ok' || st === 'caution')); }
 
   // ---------- run
   function bars(names, vals) {
@@ -145,6 +159,7 @@
   var lastRec = null, saved = false, liveTensors = [], lastSkipped = 0, lastUnsure = 0;
 
   async function run() {
+    if (ageState() === 'out' || ageState() === 'missing') { ageCheck(); $('childage').focus(); return; }
     $('run').disabled = true; $('results').innerHTML = ''; setStatus('Running the models in your browser. The first run loads about 12 MB.', false);
     try {
       await loadConfig();
@@ -286,6 +301,8 @@
     $('polarity').addEventListener('change', function () { clearResults(); refreshPreview(); });
     $('overridepic').addEventListener('change', function () { clearResults(); refreshPreview(); updateRun(); });
     ['childcode', 'childname', 'childsex', 'childage', 'childnote', 'screener', 'org'].forEach(function (id) { $(id).addEventListener('input', clearResults); $(id).addEventListener('change', clearResults); });
+    $('childage').addEventListener('input', function () { ageCheck(); updateRun(); });
+    ageCheck(); updateRun();
     // The screener's name and organisation are remembered on this device, so they are typed once.
     try {
       var me = JSON.parse(localStorage.getItem('dyslexia_screener_v1') || '{}');

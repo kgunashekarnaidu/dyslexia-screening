@@ -14,9 +14,20 @@
 
   var NOTICE_BODY = 'This is not a diagnosis, and the scores cannot say whether a child has dyslexia. Only a qualified professional can assess that. If you have concerns about a child\'s reading or writing, speak to a teacher first.';
   var NOTICE = 'Screening aid. ' + NOTICE_BODY;
+  // Age limit. The site is for primary-school children only. Ages 8 to 11 sit closest to the training data.
+  // At 6 to 7 a reversed letter can be normal, and at 12 the child is past the age of the training data, so those get a caution.
+  var AGE_MIN = 6, AGE_MAX = 12, AGE_CORE_MIN = 8, AGE_CORE_MAX = 11;
+  function ageStatus(a) {
+    if (a === null || a === undefined || a === '' || !isFinite(a) || Math.floor(a) !== Number(a)) return 'missing';
+    a = Number(a);
+    if (a < AGE_MIN || a > AGE_MAX) return 'out';
+    return (a < AGE_CORE_MIN || a > AGE_CORE_MAX) ? 'caution' : 'ok';
+  }
   function ageNote(rec) {
-    var a = rec && rec.age;
-    return (isFinite(a) && a !== null && (a > 13 || a < 5)) ? 'The models were trained on data from young school-age children. A score for a child aged ' + a + ' is less reliable.' : '';
+    var a = rec && rec.age, st = ageStatus(a);
+    if (st === 'caution') return 'A score for a child aged ' + a + ' is less reliable. ' + (a < AGE_CORE_MIN ? 'Reversed letters are common while children are still learning to write. ' : 'The models were trained mostly on younger children. ') + 'Take extra care with this result.';
+    if (st === 'out') return 'This tool is made for children aged ' + AGE_MIN + ' to ' + AGE_MAX + '. A score for a child aged ' + a + ' is not reliable.';
+    return '';
   }
   var VALIDATION = 'Validation status: not yet clinically validated. The models were trained on public datasets whose labels are not clinical diagnoses. Their accuracy on real children, and the sensitivity and specificity of this tool, have not been measured.';
   var FUSION_NOTE = 'The fusion layer was trained on simulated pairing, so treat this number as a demonstration of the design, not as a measured accuracy. It also follows the handwriting score most strongly, because of how the fusion layer was trained.';
@@ -276,6 +287,7 @@
     return L.join('\n');
   }
 
-  var api = { html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, localDate: localDate, localTime: localTime, stampStr: stampStr, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
+  var api = {
+    AGE_MIN: AGE_MIN, AGE_MAX: AGE_MAX, ageStatus: ageStatus, ageNote: ageNote, html: html, summarise: summarise, buildPdf: buildPdf, downloadPdf: downloadPdf, pdfBlob: pdfBlob, fileName: fileName, summaryText: summaryText, reportNo: reportNo, localDate: localDate, localTime: localTime, stampStr: stampStr, maskCode: maskCode, maskName: maskName, nextStep: nextStep, pc: pc, esc: esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Report = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -199,6 +199,9 @@ dl.pat dd{margin:2px 0 0;font-family:var(--head);font-weight:600;font-size:1rem;
 .fields5 .wide{grid-column:1/-1}
 .fields5 input,.fields5 select{width:100%}
 .fields5+p{margin-top:12px}
+.agemsg{min-height:1.4em;margin:10px 0 0}
+.agemsg.warn{color:#8a5a00}
+.agemsg.err{color:#a3200f}
 @media(max-width:760px){.fields5{grid-template-columns:1fr 1fr}}
 .sharebox .sharefields{max-width:380px;margin-bottom:8px}
 .sharebox .sharefields input{width:100%}
