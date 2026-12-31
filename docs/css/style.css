@@ -228,3 +228,20 @@ details.panel>summary{cursor:pointer;padding:2px 0}
 .chip b{display:block;font-size:1.4rem;line-height:1.1}
 .chip.hi{border-color:#a3200f}.chip.mid{border-color:#b7791f}.chip.lo{border-color:#2f7d4f}
 .tag.due{background:#FDE7E3;color:#8a1f0f}
+
+/* Polish pass: skip link, number alignment, balanced headings, touch response, reduced motion */
+html{color-scheme:light;-webkit-tap-highlight-color:rgba(96,137,201,.18)}
+body{min-height:100dvh}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;padding:10px 16px;border-radius:8px;background:var(--amber);color:var(--navy);font-family:var(--head);font-weight:600;text-decoration:none;transition:top .16s var(--ease)}
+.skip:focus{top:12px}
+main:focus{outline:none}
+h1,h2,h3{text-wrap:balance}
+p,li,figcaption{text-wrap:pretty}
+h2,h3{scroll-margin-top:16px}
+th,td,.score,.chip b,table.hist{font-variant-numeric:tabular-nums}
+a,button,.btn,summary,select,input[type=checkbox],input[type=file],label.check{touch-action:manipulation}
+.btn[disabled]{cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+@media print{.skip{display:none}}

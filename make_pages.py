@@ -28,8 +28,8 @@ def page(fn, title, body, scripts='', project=False):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} | Dyslexia Risk Screening</title>
 <meta name="description" content="Screen a child for early signs of dyslexia from handwriting and eye movements, and send a report to a parent.">
-<link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#061B3D"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="css/style.css"></head>
-<body><main><div class="wrap">
+<link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#061B3D"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/style.css"></head>
+<body><a class="skip" href="#main">Skip to the page</a><main id="main" tabindex="-1"><div class="wrap">
 {body}
 </div></main>
 <script src="js/nav.js"></script><script src="js/i18n-data.js"></script><script src="js/i18n.js"></script>{scripts}
@@ -60,9 +60,9 @@ page('index.html', 'Home', f'''
 <div>
 <div class="trace"><img src="assets/hero-trace.svg" alt="Fixation trace of one reader. Dots are fixations, lines show their order." width="560" height="300"></div>
 <div class="tiles">
-<figure><img src="assets/tile-normal.png" alt="A normal letter C, white strokes on black"><figcaption>Normal</figcaption></figure>
-<figure><img src="assets/tile-reversal.png" alt="A reversed letter, white strokes on black"><figcaption>Reversal</figcaption></figure>
-<figure><img src="assets/tile-corrected.png" alt="A letter with corrected strokes, white strokes on black"><figcaption>Corrected</figcaption></figure>
+<figure><img src="assets/tile-normal.png" alt="A normal letter C, white strokes on black" width="32" height="32" loading="lazy"><figcaption>Normal</figcaption></figure>
+<figure><img src="assets/tile-reversal.png" alt="A reversed letter, white strokes on black" width="32" height="32" loading="lazy"><figcaption>Reversal</figcaption></figure>
+<figure><img src="assets/tile-corrected.png" alt="A letter with corrected strokes, white strokes on black" width="32" height="32" loading="lazy"><figcaption>Corrected</figcaption></figure>
 </div>
 <p class="tilenote">Top: where one reader's eyes went across a text. Bottom: the three kinds of letter the handwriting check sorts into.</p>
 </div>
@@ -72,7 +72,7 @@ page('index.html', 'Home', f'''
 <div class="grid g3">
 <div class="card"><h3>1. Add the child</h3><p>Enter the child's name (optional), a case code, age and sex. The code is what you use to find the child again later.</p></div>
 <div class="card"><h3>2. Upload</h3><p>Add photos of 10 to 20 handwritten letters, or an eye-tracking file, or both. Pictures that are not a single letter are left out and you are told why.</p></div>
-<div class="card"><h3>3. Get the report</h3><p>Read the result on screen, download the PDF, print it, or send it to a parent's email with the name and code hidden.</p></div>
+<div class="card"><h3>3. Get the report</h3><p>Read the result on screen, download the PDF, print it, or send it to a parent's email.</p></div>
 </div>
 <h2>What is in the report</h2>
 <ul>
@@ -83,7 +83,7 @@ page('index.html', 'Home', f'''
 <li>A plain-language result and a suggested next step, with a line for a teacher or professional to sign.</li>
 </ul>
 <h2>Your data</h2>
-<p>Pictures and eye-tracking files stay on your device. Only the summary you choose to save is kept, in your own private account. Names and codes are hidden in the History list and in any copy you email, unless you turn that off. <a href="privacy.html">Read the privacy page</a>.</p>
+<p>Pictures and eye-tracking files stay on your device. Only the summary you choose to save is kept, in your own private account. Names and codes are hidden in the History list unless you choose to show them. Downloaded and emailed reports always show the full name. <a href="privacy.html">Read the privacy page</a>.</p>
 <p class="row"><a class="btn" href="screening.html">Start a screening</a> <a class="btn ghost" href="consent.html">Print a consent sheet</a></p>
 ''')
 
@@ -108,7 +108,7 @@ page('screening.html', 'Screening', f'''
 <div class="fields2"><div><label for="screener">Your name (who is screening)</label><input id="screener" type="text" maxlength="60" autocomplete="name" placeholder="for example Ms. Anitha"></div>
 <div><label for="org">School or organisation</label><input id="org" type="text" maxlength="80" autocomplete="organization" placeholder="for example ZP High School, Rajahmundry"></div></div>
 <p class="small muted">Saved with each result, so it is clear who ran the screening. Your login email is added automatically. Both boxes are remembered on this device.</p>
-<p class="small muted">Get a parent or guardian's permission first. <a href="consent.html">Print the consent sheet</a>. Nothing is stored unless you choose Save to history after the result. The name is optional. It is hidden in the History list, and an emailed copy shows it unless you tick the box to hide it.</p>
+<p class="small muted">Get a parent or guardian's permission first. <a href="consent.html">Print the consent sheet</a>. Nothing is stored unless you choose Save to history after the result. The name is optional. It is hidden in the History list unless you show it, and downloaded or emailed reports always carry it.</p>
 <p class="small muted">Type the name in English letters so that it prints correctly in the PDF.</p>
 </div>
 <details class="panel" id="quizbox"><summary><b>Checklist from a parent or teacher (optional)</b></summary>
@@ -314,7 +314,7 @@ page('privacy.html', 'Privacy and about', f'''
 <ul>
 <li>Only if you choose Save to history: the child code, the name, sex and class if you entered them, the age, the note, your checklist answers if you gave any, the scores and the model set. The date and time, and who ran the screening (the name and organisation you typed, and your login email), are saved with it.</li>
 <li>If cloud login is on, this summary is kept in your own account on Google Firebase, and only you can read it. Otherwise it stays in this browser.</li>
-<li>The History list hides the name and code by default. An emailed copy shows them unless the sender ticks the box to hide them. When hidden, only the last few characters of the code are shown, the way an account number is on a bank statement.</li>
+<li>The History list hides the name and code by default. Downloaded files, PDFs and emailed copies always show the full name and code. On screen, only the last few characters of the code are shown, the way an account number is on a bank statement.</li>
 <li>You can delete one screening, or everything, on the History page.</li>
 </ul>
 <h2>Sending a report</h2>
